@@ -70,6 +70,31 @@ def land(quelle, name, ziel):
 
 def dist(a, b, c, d): return math.hypot(a - c, (b - d) * math.cos(math.radians(a)))
 
+def uebersicht(zel, P, ziel):
+    # Jeder Sportort zählt zum nächsten Dorf oder zur nächsten Stadt. So ist auf jeder Zoomstufe etwas zum Antippen da
+    G = {}; Q = [p for p in P if p[3] >= 2]; n = [0] * len(Q)
+    for i, p in enumerate(Q): G.setdefault((math.floor(p[1] * 8), math.floor(p[2] * 6)), []).append(i)
+    for l in zel.values():
+        for o in l:
+            a, b = math.floor(o[1] * 8), math.floor(o[2] * 6); d = 9; j = -1
+            for w in (1, 3):
+                for x in range(a - w, a + w + 1):
+                    for y in range(b - w, b + w + 1):
+                        for i in G.get((x, y), ()):
+                            q = Q[i]; e = dist(o[1], o[2], q[1], q[2]) / (1 + .5 * (q[3] - 2))
+                            if e < d: d = e; j = i
+                if j >= 0: break
+            if j >= 0: n[j] += 1
+    A = sorted(([p[0], round(p[1], 4), round(p[2], 4), n[i], p[3]] for i, p in enumerate(Q) if n[i]), key=lambda e: -e[3] * (1, 1.6, 3)[e[4] - 2])
+    json.dump(A[:3500], open(ziel + '/u.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    V = {}
+    for e in A: V.setdefault((math.floor(e[1] / 2), math.floor(e[2] / 2)), []).append(e)
+    for (a, b), l in V.items(): json.dump(l, open(f'{ziel}/v_{a}_{b}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print(len(A), 'Orte mit Sport,', len(V), 'Übersichten')
+    return ['%d_%d' % k for k in sorted(V)]
+
+G0 = .25  # Kantenlänge einer Kachel in Grad
+
 def fertig(quelle, ziel):
     os.makedirs(ziel, exist_ok=True)
     for f in glob.glob(ziel + '/*.json'): os.remove(f)
@@ -84,7 +109,7 @@ def fertig(quelle, ziel):
                 q = (round(o[1] / .0008), round(o[2] / .0012), o[4] if len(o) > 4 else '')
                 if q in nah: continue
                 nah.add(q)
-            zel.setdefault((math.floor(o[1] / .5), math.floor(o[2] / .5)), []).append(o); n += 1
+            zel.setdefault((math.floor(o[1] / G0), math.floor(o[2] / G0)), []).append(o); n += 1
     for (a, b), l in zel.items(): json.dump(l, open(f'{ziel}/{a}_{b}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     P = []; da = set()
     for f in sorted(glob.glob(quelle + '/**/p_*.jsonl', recursive=True)):
@@ -105,7 +130,8 @@ def fertig(quelle, ziel):
         for k, v in w.items(): B.setdefault(k, []).append(e + [v])
     for k, l in B.items():
         l.sort(key=lambda e: -e[3]); json.dump(l, open(f'{ziel}/p_{k}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    json.dump({'n': n, 'p': len(P), 'd': datetime.date.today().isoformat(), 'z': ['%d_%d' % k for k in sorted(zel)]}, open(ziel + '/i.json', 'w'), separators=(',', ':'))
+    v = uebersicht(zel, P, ziel)
+    json.dump({'g': G0, 'v': v, 'n': n, 'p': len(P), 'd': datetime.date.today().isoformat(), 'z': ['%d_%d' % k for k in sorted(zel)]}, open(ziel + '/i.json', 'w'), separators=(',', ':'))
     print(n, 'Sportorte in', len(zel), 'Kacheln,', len(P), 'Orte,', sum(os.path.getsize(f) for f in glob.glob(ziel + '/*.json')) // 1000000, 'MB')
 
 if __name__ == '__main__': land(*sys.argv[2:]) if sys.argv[1] == 'land' else fertig(*sys.argv[2:])
