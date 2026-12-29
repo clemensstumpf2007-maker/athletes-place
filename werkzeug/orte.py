@@ -14,6 +14,7 @@ def mitte(g):
     x0 = y0 = 1e9; x1 = y1 = -1e9; st = [g['coordinates']]
     while st:
         c = st.pop()
+        if not c: continue
         if isinstance(c[0], (int, float)):
             x0 = min(x0, c[0]); x1 = max(x1, c[0]); y0 = min(y0, c[1]); y1 = max(y1, c[1])
         else: st.extend(c)
@@ -60,7 +61,9 @@ def land(quelle, name, ziel):
                 continue
             o = ort(t)
             if not o: continue
-            da.add(i); la, lo = mitte(e['geometry']); o = [i, la, lo] + o
+            da.add(i); la, lo = mitte(e['geometry'])
+            if la > 90 or not la: continue
+            o = [i, la, lo] + o
             while o[-1] == '': o.pop()
             S.write(json.dumps(o, ensure_ascii=False, separators=(',', ':')) + '\n'); n += 1
     print(name, n, 'Sportorte,', m, 'Orte', flush=True)

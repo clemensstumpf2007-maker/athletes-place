@@ -1,11 +1,9 @@
 name: Sportorte Europa
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['werkzeug/**', '.github/workflows/sportorte.yml']
 permissions:
   contents: write
+  pages: write
 concurrency: {group: sportorte, cancel-in-progress: true}
 jobs:
   land:
@@ -28,7 +26,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
       - run: |
-          for x in ${{ matrix.l }}; do n=${x#*=}; bash werkzeug/land.sh "${x%%=*}" "${n//_/ }"; done
+          mkdir -p teile
+          for x in ${{ matrix.l }}; do n=${x#*=}; ok=0
+            for v in 1 2 3; do if bash werkzeug/land.sh "${x%%=*}" "${n//_/ }" 2> >(tee /tmp/err >&2); then ok=1; break; fi; sleep 60; done
+            if [ $ok = 0 ]; then echo "::error::$x fehlt: $(tail -c 300 /tmp/err | tr '\n' ' ')"; echo "$n" >> teile/fehlt_${{ matrix.id }}.txt; fi
+          done
       - uses: actions/upload-artifact@v4
         with: {name: 'teil-${{ matrix.id }}', path: teile, retention-days: 3}
   fertig:
@@ -43,3 +45,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add o && git commit -qm "Sportorte und Ortsnamen für Europa (OpenStreetMap, ODbL)" && git pull -q --rebase && git push
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env: {GH_TOKEN: '${{ github.token }}'}

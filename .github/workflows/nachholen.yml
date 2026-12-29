@@ -1,0 +1,47 @@
+name: Sportorte nachholen
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nachholen.yml']
+permissions:
+  contents: write
+  pages: write
+  actions: read
+concurrency: {group: nachholen, cancel-in-progress: true}
+jobs:
+  land:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        include:
+          - {id: uk, l: 'europe/great-britain=Großbritannien europe/ireland-and-northern-ireland=Irland europe/isle-of-man=Isle_of_Man europe/guernsey-jersey=Kanalinseln europe/iceland=Island europe/faroe-islands=Färöer'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - run: |
+          mkdir -p teile
+          for x in ${{ matrix.l }}; do n=${x#*=}; ok=0
+            for v in 1 2 3; do if bash werkzeug/land.sh "${x%%=*}" "${n//_/ }" 2> >(tee /tmp/err >&2); then ok=1; break; fi; sleep 60; done
+            if [ $ok = 0 ]; then echo "::error::$x fehlt: $(tail -c 300 /tmp/err | tr '\n' ' ')"; echo "$n" >> teile/fehlt_${{ matrix.id }}.txt; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'teil-${{ matrix.id }}', path: teile, retention-days: 3}
+  fertig:
+    needs: land
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: teile/neu}
+      - uses: actions/download-artifact@v4
+        with: {path: teile/alt, run-id: 52509761670, github-token: '${{ github.token }}'}
+      - run: python3 werkzeug/orte.py fertig teile o
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add o && git commit -qm "Sportorte und Ortsnamen für Europa (OpenStreetMap, ODbL)" && git pull -q --rebase && git push
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env: {GH_TOKEN: '${{ github.token }}'}
