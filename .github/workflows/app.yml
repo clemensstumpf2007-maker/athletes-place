@@ -48,9 +48,10 @@ jobs:
         include:
           - {n: a, api: 34, gpu: "swangle_indirect", f: "-feature -Vulkan"}
           - {n: b, api: 34, gpu: "swiftshader_indirect", f: "-feature -Vulkan"}
-          - {n: c, api: 33, gpu: "swiftshader_indirect", f: ""}
+          - {n: c, api: 33, gpu: "swiftshader_indirect", f: "-feature -Vulkan"}
           - {n: d, api: 35, gpu: "swiftshader_indirect", f: "-feature -Vulkan"}
           - {n: e, api: 34, gpu: "guest", f: ""}
+          - {n: f, api: 34, gpu: "swiftshader_indirect", f: "-feature -Vulkan", wv: 1}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: "app\n.github"}
@@ -60,6 +61,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 28
         continue-on-error: true
+        env: {WV: '${{ matrix.wv }}'}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
