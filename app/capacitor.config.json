@@ -1,0 +1,10 @@
+{
+  "appId": "de.athletesplace.app",
+  "appName": "Athletes Place",
+  "webDir": "www",
+  "backgroundColor": "#0b0c0cff",
+  "server": { "url": "https://clemensstumpf2007-maker.github.io/athletes-place/", "errorPath": "offline.html" },
+  "android": { "useLegacyBridge": true },
+  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": true, "preferredContentMode": "mobile" },
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}
