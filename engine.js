@@ -13,7 +13,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sp0=()=>({far:{},diet:'alles',alg:[],no:[],lim:[],eq:['studio'],lvl:2,arzt:false,roll:false,calm:false,ab:false});
 const S0=()=>({goals:[],avail:{},availB:{},profile:{},moved:{},plan:{mode:'auto'},follow:[],region:{},pain:[],reha:[],rehaN:3,ill:null,adj:null,supp:[],supD:{},fav:[],sports:[],pub:false,auto:false,sp:sp0()});
 const sportOf=w=>w.sport||(w.type=='gym'?'Krafttraining':w.type=='run'?'Laufen':w.type=='bike'?'Radfahren':'Anderes'),SPO=n=>SPORT.find(x=>x[0]==n)||SPORT.at(-1);
-let db=null,U=null,user=null,sample=null,assets=null,dl=null,mode='wait',W=[],C=[],FD=[],PP=[],FT=[],S=S0(),L=null;
+let KT=null,db=null,U=null,user=null,sample=null,assets=null,dl=null,mode='wait',W=[],C=[],FD=[],PP=[],FT=[],S=S0(),L=null;
 let rev=0;const bump=()=>{rev++};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 let q=Promise.resolve();const clean=o=>JSON.parse(JSON.stringify(o));
@@ -21,7 +21,7 @@ function put(id,o){if(mode=='wait'){say('Deine Daten laden noch. Bitte gleich no
  if(mode=='db')q=q.then(()=>db.doc(`data/users/${U}/${id}`).set(clean(o))).catch(()=>say('Speichern hat nicht geklappt. Prüfe die Verbindung und speichere noch einmal.'));apply(id,o);loc();return true}
 function del(id){if(mode=='db')q=q.then(()=>db.doc(`data/users/${U}/${id}`).delete()).catch(()=>say('Löschen hat nicht geklappt.'));const f=a=>a.filter(x=>x.id!=id);W=f(W);C=f(C);FD=f(FD);PP=f(PP);FT=f(FT);loc()}
 function apply(id,o){o=clean(o);rev++;if(o.kind=='settings'){S={...S0(),...o};S.sp={...sp0(),...o.sp};return}o.id=id;const f={check:C,food:FD,post:PP,fit:FT}[o.kind]||W,i=f.findIndex(x=>x.id==id);i<0?f.push(o):f[i]=o;if(f==W)W.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0))}
-const loc=()=>{if(mode=='local')LS('ap-data',{S,W,C,FD,PP,FT})};
+const loc=()=>{if(mode=='local'){LS('ap-data',{S,W,C,FD,PP,FT});KT?.bald()}};
 const saveS=()=>put('settings',{...S,kind:'settings'});
 const age=()=>num(S.profile.age),gentle=()=>S.sp.arzt,cap=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -222,8 +222,8 @@ const OWN='u_eDP06zKiyRByKn20dk3o4w';
 const COM={routes:{},gyms:{},dishes:{},efforts:{},ratings:{},people:{},posts:{},groups:{},react:{},chat:{}},ready={},names={};
 const me=()=>U||'ich',who=i=>i==me()?'Du':COM.people[i]?.nick||names[i]||'Jemand';
 async function loadNames(done){if(!user?.profiles)return;const ids=[...new Set([...Object.keys(COM.efforts),...Object.keys(COM.people),...Object.keys(COM.react),...Object.keys(COM.ratings),...['routes','gyms','dishes','posts','groups','spots'].flatMap(k=>Object.values(COM[k]).map(x=>x.by))])].filter(i=>i&&!(i in names)&&i!=U);if(!ids.length)return;try{const p=await user.profiles(ids);for(const i of ids)names[i]=p[i]?.name||'';done()}catch(e){}}
-function cput(c,id,o){if(mode=='wait'||(mode=='db'&&!ready[c])){say('Die gemeinsamen Daten laden noch. Bitte gleich noch einmal versuchen.');return false}COM[c][id]=clean(o);if(mode=='db')q=q.then(()=>db.doc(c+'/'+id).set(clean(o))).catch(()=>say('Speichern hat nicht geklappt. Zum Mitmachen brauchst du Bearbeitungsrechte für diese Seite.'));else LS('ap-com',COM);return true}
-function cdel(c,id){delete COM[c][id];if(mode=='db')q=q.then(()=>db.doc(c+'/'+id).delete()).catch(()=>say('Löschen hat nicht geklappt.'));else LS('ap-com',COM)}
+function cput(c,id,o){if(KT?.web){const r=KT.cput(c,id,o);if(r!=null)return r}if(mode=='wait'||(mode=='db'&&!ready[c])){say('Die gemeinsamen Daten laden noch. Bitte gleich noch einmal versuchen.');return false}COM[c][id]=clean(o);if(mode=='db')q=q.then(()=>db.doc(c+'/'+id).set(clean(o))).catch(()=>say('Speichern hat nicht geklappt. Zum Mitmachen brauchst du Bearbeitungsrechte für diese Seite.'));else LS('ap-com',COM);return true}
+function cdel(c,id){if(KT?.on)return KT.cdel(c,id);delete COM[c][id];if(mode=='db')q=q.then(()=>db.doc(c+'/'+id).delete()).catch(()=>say('Löschen hat nicht geklappt.'));else LS('ap-com',COM)}
 const board=id=>Object.entries(COM.efforts).filter(([,e])=>e.t?.[id]).map(([u,e])=>({u,...e.t[id]})).sort((a,b)=>a.sec-b.sec);
 const rate=k=>{const a=Object.entries(COM.ratings).filter(([,x])=>x.r?.[k]).map(([u,x])=>({u,...x.r[k]}));return{a,n:a.length,avg:a.reduce((t,x)=>t+num(x.s),0)/(a.length||1)}};
 const rad=Math.PI/180,dist=(a,b)=>{const x=(b.o-a.o)*Math.cos((a.a+b.a)/2),y=b.a-a.a;return Math.sqrt(x*x+y*y)*6371};
