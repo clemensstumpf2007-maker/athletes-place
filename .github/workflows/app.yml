@@ -18,37 +18,26 @@ jobs:
         with: {node-version: 22}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 21}
-      - run: pip install pillow --break-system-packages -q; npm install --no-audit --no-fund && (npm install --no-audit --no-fund @capacitor-community/background-geolocation@latest || npm install --no-audit --no-fund @capacitor-community/background-geolocation@1.2.27)
-      - run: npx cap add android && python3 anpassen.py && npx cap sync android && npx cap ls
+      - run: bash schritt.sh bash pakete.sh android
       - name: Bauen
         run: |
-          set -o pipefail
+          cat > /tmp/b.sh <<'B'
+          set -e
           cd android; S="-Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/app/test.keystore -Pandroid.injected.signing.store.password=android -Pandroid.injected.signing.key.alias=androiddebugkey -Pandroid.injected.signing.key.password=android"
-          ./gradlew assembleRelease $S --no-daemon -q 2>&1 | tee /tmp/bau.log || { grep -E "error|wrong|Could not|FAILED" /tmp/bau.log | head -8 | while read l; do echo "::error::$l"; done; exit 1; }
+          ./gradlew assembleRelease $S --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Athletes-Place.apk"
-          python3 - <<'P'
-          import json;f='app/src/main/assets/capacitor.config.json';d=json.load(open(f));d['server']['url']='https://clemensstumpf2007-maker.github.io/athletes-place/?probe=1';d['loggingBehavior']='production';json.dump(d,open(f,'w'))
-          P
-          ./gradlew assembleRelease $S --no-daemon -q; cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/probe.apk"
+          python3 -c "import json;f='app/src/main/assets/capacitor.config.json';d=json.load(open(f));d['server']['url']+='?probe=1';d['loggingBehavior']='production';json.dump(d,open(f,'w'))"
+          ./gradlew assembleRelease $S --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/probe.apk"
+          B
+          bash schritt.sh bash /tmp/b.sh
       - uses: actions/upload-artifact@v4
-        with: {name: android, path: "Athletes-Place.apk\nprobe.apk"}
-  iphone:
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: "app\n.github"}
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
-      - run: pip3 install pillow --break-system-packages -q; npm install --no-audit --no-fund && (npm install --no-audit --no-fund @capacitor-community/background-geolocation@latest || npm install --no-audit --no-fund @capacitor-community/background-geolocation@1.2.27)
-      - run: npx cap add ios && python3 anpassen.py && npx cap sync ios && npx cap ls
-      - name: Bauen
+        with: {name: android, path: "*.apk"}
+      - working-directory: .
+        env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
         run: |
-          set -o pipefail
-          cd ios/App; xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > /tmp/bau.log 2>&1 || { grep -E "error:" /tmp/bau.log | head -8 | while read l; do echo "::error::$l"; done; tail -30 /tmp/bau.log; exit 1; }
-          mkdir -p /tmp/ipa/Payload; cp -R /tmp/dd/Build/Products/Release-iphoneos/App.app /tmp/ipa/Payload/; cd /tmp/ipa; zip -qr "$GITHUB_WORKSPACE/Athletes-Place-iPhone.ipa" Payload
-      - uses: actions/upload-artifact@v4
-        with: {name: iphone, path: Athletes-Place-iPhone.ipa}
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Athletes Place App" --notes "Android: APK auf dem Handy herunterladen und öffnen. iPhone: Die IPA ist nicht signiert und braucht ein Apple-Konto zum Installieren."
+          gh release upload app Athletes-Place.apk --clobber
   probe:
     needs: android
     runs-on: ubuntu-latest
@@ -67,15 +56,3 @@ jobs:
         run: |
           mkdir -p pruefung; cd pruefung; git init -q -b pruefung; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git commit -qm "Probelauf" --allow-empty; git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" pruefung
-  ablegen:
-    needs: [android, iphone]
-    if: always() && needs.android.result == 'success'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: {merge-multiple: true}
-      - working-directory: .
-        env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
-        run: |
-          rm -f probe.apk; gh release view app >/dev/null 2>&1 || gh release create app --title "Athletes Place App" --notes "Android: APK herunterladen und öffnen. iPhone: IPA ist nicht signiert und braucht ein Apple-Konto zum Installieren."
-          gh release upload app Athletes-Place* --clobber
