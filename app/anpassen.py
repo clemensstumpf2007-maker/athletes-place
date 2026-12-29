@@ -16,6 +16,8 @@ if os.path.isdir('android'):
     s = s.replace('</manifest>', p + '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>'); open(f, 'w').write(s)
     f = r + 'res/values/strings.xml'; s = open(f).read()
     s = s.replace('</resources>', '    <string name="capacitor_background_geolocation_notification_channel_name">Aufzeichnung</string>\n    <string name="capacitor_background_geolocation_notification_color">#FF2E63</string>\n</resources>'); open(f, 'w').write(s)
+    f = r + 'res/values/styles.xml'; s = open(f).read(); d = ''.join(f'<item name="android:{x}">#0B0C0C</item>' for x in ('windowBackground', 'statusBarColor', 'navigationBarColor'))
+    s, z = re.subn(r'(<style name="AppTheme.NoActionBar"[^>]*>)', r'\1' + d, s); assert z == 1, 'styles.xml'; open(f, 'w').write(s)
     f = 'android/app/build.gradle'; s = open(f).read(); n = os.environ.get('GITHUB_RUN_NUMBER', '1')
     s = re.sub(r'versionCode \d+', 'versionCode ' + n, s); s = re.sub(r'versionName "[^"]+"', f'versionName "1.{n}"', s); open(f, 'w').write(s)
 if os.path.isdir('ios'):
