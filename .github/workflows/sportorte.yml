@@ -6,7 +6,7 @@ on:
     paths: ['werkzeug/**', '.github/workflows/sportorte.yml']
 permissions:
   contents: write
-concurrency: sportorte
+concurrency: {group: sportorte, cancel-in-progress: true}
 jobs:
   land:
     runs-on: ubuntu-latest

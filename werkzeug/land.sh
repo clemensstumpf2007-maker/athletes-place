@@ -8,7 +8,7 @@ done
 test -s "$f"
 osmium tags-filter -o /tmp/f.osm.pbf --overwrite --no-progress "$f" \
   nwr/leisure=fitness_centre,sports_centre,sports_hall,swimming_pool,water_park,ice_rink,stadium,track,pitch,fitness_station,golf_course,horse_riding,dance,swimming_area,disc_golf_course,bowling_alley \
-  'nwr/sport=*climbing*,*bouldering*,*surfing*,*scuba*,*sailing*,*rowing*,*canoe*,*skiing*' nwr/landuse=winter_sports nwr/natural=beach nwr/club=sport n/place=city,town,village,hamlet
+  'nwr/sport=*climbing*' 'nwr/sport=*bouldering*' 'nwr/sport=*surfing*' 'nwr/sport=*scuba*' 'nwr/sport=*sailing*' 'nwr/sport=*rowing*' 'nwr/sport=*canoe*' 'nwr/sport=*skiing*' nwr/landuse=winter_sports nwr/natural=beach nwr/club=sport n/place=city,town,village,hamlet
 rm "$f"
 osmium export /tmp/f.osm.pbf -f geojsonseq -x print_record_separator=false -u type_id -o /tmp/f.jsonl --overwrite --no-progress
 python3 werkzeug/orte.py land /tmp/f.jsonl "$2" teile
