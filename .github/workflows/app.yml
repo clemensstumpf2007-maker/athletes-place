@@ -42,6 +42,15 @@ jobs:
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: a, api: 34, gpu: "swangle_indirect", f: "-feature -Vulkan"}
+          - {n: b, api: 34, gpu: "swiftshader_indirect", f: "-feature -Vulkan"}
+          - {n: c, api: 33, gpu: "swiftshader_indirect", f: ""}
+          - {n: d, api: 35, gpu: "swiftshader_indirect", f: "-feature -Vulkan"}
+          - {n: e, api: 34, gpu: "guest", f: ""}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: "app\n.github"}
@@ -50,19 +59,28 @@ jobs:
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 28
+        continue-on-error: true
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: Nexus 5X
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} ${{ matrix.f }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash app/probe.sh
-      - name: Ergebnis ablegen
+      - uses: actions/upload-artifact@v4
         if: always()
-        working-directory: .
-        run: |
-          mkdir -p pruefung; cd pruefung; git init -q -b pruefung; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        with: {name: "lauf-${{ matrix.n }}", path: pruefung}
+  ablegen:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: .}}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "lauf-*", path: pruefung}
+      - run: |
+          cd pruefung; git init -q -b pruefung; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git commit -qm "Probelauf" --allow-empty; git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" pruefung
