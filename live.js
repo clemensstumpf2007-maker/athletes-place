@@ -58,4 +58,4 @@ A.kmehrs=b=>kLive.los(kLive.ziel.o,$('ks-k')?.value||'',b);
 A.kwahl=b=>{document.querySelectorAll('[data-act=kwahl]').forEach(x=>x.setAttribute('aria-pressed',x==b));kLive.waehl(b.dataset.i)};
 
 // Kacheln, Bilder und Sportorte bleiben auf dem Gerät. Beim zweiten Mal ist alles sofort da
-if(kLive.an&&'serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(kLive.an&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
