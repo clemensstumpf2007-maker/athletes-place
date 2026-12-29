@@ -1,0 +1,45 @@
+name: Sportorte Europa
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['werkzeug/**', '.github/workflows/sportorte.yml']
+permissions:
+  contents: write
+concurrency: sportorte
+jobs:
+  land:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        include:
+          - {id: de, l: 'europe/germany=Deutschland'}
+          - {id: fr, l: 'europe/france=Frankreich europe/monaco=Monaco'}
+          - {id: sued, l: 'europe/italy=Italien europe/spain=Spanien africa/canary-islands=Spanien_Kanaren europe/portugal=Portugal europe/azores=Portugal_Azoren europe/andorra=Andorra europe/malta=Malta'}
+          - {id: uk, l: 'europe/great-britain=Großbritannien europe/ireland-and-northern-ireland=Irland europe/isle-of-man=Isle_of_Man europe/guernsey-jersey=Kanalinseln europe/iceland=Island europe/faroe-islands=Färöer'}
+          - {id: alpen, l: 'europe/austria=Österreich europe/switzerland=Schweiz europe/liechtenstein=Liechtenstein europe/slovenia=Slowenien europe/netherlands=Niederlande europe/belgium=Belgien europe/luxembourg=Luxemburg'}
+          - {id: ost, l: 'europe/poland=Polen europe/czech-republic=Tschechien europe/slovakia=Slowakei europe/hungary=Ungarn'}
+          - {id: nord, l: 'europe/norway=Norwegen europe/sweden=Schweden europe/denmark=Dänemark europe/finland=Finnland europe/estonia=Estland europe/latvia=Lettland europe/lithuania=Litauen'}
+          - {id: balkan, l: 'europe/croatia=Kroatien europe/bosnia-herzegovina=Bosnien_und_Herzegowina europe/serbia=Serbien europe/kosovo=Kosovo europe/montenegro=Montenegro europe/albania=Albanien europe/macedonia=Nordmazedonien europe/greece=Griechenland europe/cyprus=Zypern europe/bulgaria=Bulgarien europe/romania=Rumänien europe/turkey=Türkei europe/moldova=Moldau europe/ukraine=Ukraine europe/belarus=Belarus europe/georgia=Georgien'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - run: |
+          for x in ${{ matrix.l }}; do n=${x#*=}; bash werkzeug/land.sh "${x%%=*}" "${n//_/ }"; done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'teil-${{ matrix.id }}', path: teile, retention-days: 3}
+  fertig:
+    needs: land
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: teile}
+      - run: python3 werkzeug/orte.py fertig teile o
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add o && git commit -qm "Sportorte und Ortsnamen für Europa (OpenStreetMap, ODbL)" && git pull -q --rebase && git push
