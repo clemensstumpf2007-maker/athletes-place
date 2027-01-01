@@ -1,0 +1,60 @@
+01-01 21:32:13.377 D/NetworkMonitor/101( 6784): PROBE_HTTP http://connectivitycheck.gstatic.com/generate_204 time=44ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) 
+01-01 21:32:13.423 D/NetworkMonitor/101( 6784): PROBE_HTTPS https://www.google.com/generate_204 time=72ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/5
+01-01 21:32:13.426 D/NetworkMonitor/101( 6784): isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=114ms
+01-01 21:32:13.427 D/ConnectivityService( 6477): [101 WIFI] validation passed
+01-01 21:32:13.540 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:32:14.092 W/healthd (    0): battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+01-01 21:32:14.701 I/GnssLocationProvider( 6477): WakeLock acquired by handleDownloadPsdsData()
+01-01 21:32:14.702 E/GnssPsdsDownloader( 6477): No Long-Term PSDS servers were specified in the GnssConfiguration
+01-01 21:32:14.885 W/A       ( 7598): [Download] response code: 400
+01-01 21:32:15.635 D/OomAdjuster( 6477): Not killing cached processes
+01-01 21:32:21.847 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:32:22.552 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:32:23.006 D/OomAdjuster( 6477): Not killing cached processes
+01-01 21:32:23.007 W/ProcessStats( 6477): Tracking association SourceState{d6eaf83 com.google.android.googlequicksearchbox:interactor/10132 BTop #4940} whose proc state 2 is better than process Proces
+01-01 21:32:23.550 D/BoundBrokerSvc( 7637): onUnbind: Intent { act=com.google.android.gms.credential.manager.service.firstparty.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApi
+01-01 21:32:25.558 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:32:25.761 D/BoundBrokerSvc( 7246): onUnbind: Intent { act=com.google.android.gms.cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE pkg=com.google.android.gms }
+01-01 21:32:25.775 D/BoundBrokerSvc( 7246): onUnbind: Intent { act=com.google.android.gms.auth.account.data.service.START pkg=com.google.android.gms }
+01-01 21:32:26.475 D/ActivityManager( 6477): freezing 8978 com.google.android.gms.unstable
+01-01 21:32:26.870 D/BoundBrokerSvc( 7637): onUnbind: Intent { act=com.google.android.gms.wallet.service.BIND pkg=com.google.android.gms }
+01-01 21:32:26.941 D/BoundBrokerSvc( 7637): onUnbind: Intent { act=com.google.android.gms.pay.service.BIND dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApiService }
+01-01 21:32:27.673 D/BoundBrokerSvc( 7246): onUnbind: Intent { act=com.google.android.gms.semanticlocation.service.START_ODLH pkg=com.google.android.gms }
+01-01 21:32:28.226 D/OomAdjuster( 6477): Not killing cached processes
+01-01 21:32:29.853 D/BoundBrokerSvc( 7246): onUnbind: Intent { act=com.google.android.gms.clearcut.bootcount.service.START pkg=com.google.android.gms }
+01-01 21:32:31.846 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:32:31.861 D/EGL_emulation( 6683): app_time_stats: avg=29999.27ms min=29999.27ms max=29999.27ms count=1
+01-01 21:32:32.036 D/WifiNl80211Manager( 6477): Scan result ready event
+01-01 21:32:32.036 D/WifiNative( 6477): Scan result ready event
+01-01 21:32:34.573 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:32:37.579 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:32:38.270 D/ActivityManager( 6477): freezing 7637 com.google.android.gms
+01-01 21:32:40.584 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:32:41.845 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:32:51.847 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:32:52.563 D/OomAdjuster( 6477): Not killing cached processes
+01-01 21:32:52.564 W/ProcessStats( 6477): Tracking association SourceState{221737e com.google.android.apps.nexuslauncher/10169 BTop #4964} whose proc state 2 is better than process ProcessState{e4dea9
+01-01 21:32:53.306 D/ConnectivityService( 6477): releasing NetworkRequest [ REQUEST id=143, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 Requ
+01-01 21:32:53.307 I/ConnectivityService( 6477): Update capabilities for net 100 : -FOREGROUND
+01-01 21:32:53.310 I/netd    ( 6417): networkSetPermissionForNetwork(100, 1) <2.52ms>
+01-01 21:33:00.033 D/EGL_emulation( 6683): app_time_stats: avg=28171.89ms min=28171.89ms max=28171.89ms count=1
+01-01 21:33:00.033 I/AiAiEcho( 7416): Predicting[0]: 
+01-01 21:33:00.034 I/AiAiEcho( 7416): EchoTargets: 
+01-01 21:33:00.034 I/AiAiEcho( 7416): Filtered by AiAi flag check: 
+01-01 21:33:00.034 I/AiAiEcho( 7416): Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-01 21:33:00.034 I/AiAiEcho( 7416): #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+01-01 21:33:00.043 W/PageIndicator( 6683): Total number of pages invalid: 0. Assuming 1 page.
+01-01 21:33:01.846 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:33:11.846 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:33:14.092 W/healthd (    0): battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+01-01 21:33:21.847 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:33:22.655 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:33:25.660 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:33:28.666 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:33:31.671 D/StatusBarIconController( 6683): ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:33:31.845 D/StatusBarIconController( 6683): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 21:33:32.147 W/BpBinder(10529): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and Process
+01-01 21:33:32.147 W/ProcessState(10529): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+01-01 21:33:32.194 I/hwservicemanager(  157): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-01 21:33:32.194 I/Gralloc4(10529): mapper 4.x is not supported
+01-01 21:33:32.388 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.

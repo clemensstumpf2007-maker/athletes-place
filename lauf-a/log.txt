@@ -1,0 +1,49 @@
+[21:24:36] start
+Performing Streamed Install
+Success
+[21:24:43] installiert
+OK
+  bash arg: -p
+  bash arg: de.athletesplace.app
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, de.athletesplace.app, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "de.athletesplace.app"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="de.athletesplace.app"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=132ms (0ms mobile, 0ms wifi, 132ms not connected)
+[21:26:22] Punkte gesendet: 25
+[21:26:23] BILDSCHIRM AUS
+[21:33:24] Punkte gesendet: 233
+  mWakefulness=Awake
+[21:33:33] BILDSCHIRM AN
+List of devices attached
+emulator-5554	device
+
+01-01 21:24:49.244 D/Capacitor( 3179): Registering plugin instance: BackgroundGeolocation
+01-01 21:24:57.616 V/Capacitor/Plugin( 3179): To native (Capacitor plugin): callbackId: 99429561, pluginId: BackgroundGeolocation, methodName: addWatcher
+01-01 21:24:57.616 V/Capacitor( 3179): callback: 99429561, pluginId: BackgroundGeolocation, methodName: addWatcher, methodData: {"backgroundTitle":"Probelauf","backgroundMessage":"Deine Strecke wird aufgezeichnet.","requestPermissions":true,"stale":false,"dist
+01-01 21:24:57.734 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":0,"p":0,"km":0,"zu":false,"m":""}
+01-01 21:24:58.013 I/ActivityManager(  547): Background started FGS: Allowed [callingPackage: de.athletesplace.app; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=de.athletesplace.app/com.equimaps.capacitor_background_geolocation.Back
+01-01 21:25:02.855 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":5,"p":0,"km":0,"zu":false,"m":""}
+01-01 21:25:07.754 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":10,"p":1,"km":0,"zu":false,"m":""}
+01-01 21:25:12.725 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":15,"p":1,"km":0,"zu":false,"m":""}
+01-01 21:25:17.725 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":20,"p":1,"km":0,"zu":false,"m":""}
+01-01 21:25:22.727 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":25,"p":1,"km":0,"zu":false,"m":""}
+01-01 21:25:27.725 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":30,"p":1,"km":0,"zu":false,"m":""}
+01-01 21:25:32.725 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":35,"p":1,"km":0,"zu":false,"m":""}
+01-01 21:25:37.725 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":40,"p":3,"km":0.015709026528559565,"zu":false,"m":""}
+01-01 21:25:42.727 I/Capacitor/Console( 3179): File: https://clemensstumpf2007-maker.github.io/athletes-place/ap.js?v=284e5320ef - Line 2 - Msg: PROBE {"s":45,"p":4,"km":0.029990278200495744,"zu":false,"m":""}
+01-01 21:25:45.552 W/ActivityTaskManager(  547): Force removing ActivityRecord{bdbf093 u0 de.athletesplace.app/.MainActivity t8}: app died, no saved state
+01-01 21:27:04.386 E/AndroidRuntime( 6162): FATAL EXCEPTION: main
+01-01 21:27:04.386 E/AndroidRuntime( 6162): Process: com.google.android.gms.persistent, PID: 6162
+01-01 21:27:04.386 E/AndroidRuntime( 6162): DeadSystemException: The system died; earlier logs will point to the root cause
+01-01 21:27:04.388 E/AndroidRuntime( 1798): FATAL EXCEPTION: main
+01-01 21:27:04.388 E/AndroidRuntime( 1798): Process: com.google.android.googlequicksearchbox:interactor, PID: 1798
+01-01 21:27:04.388 E/AndroidRuntime( 1798): DeadSystemException: The system died; earlier logs will point to the root cause

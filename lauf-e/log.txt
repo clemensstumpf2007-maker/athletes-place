@@ -1,0 +1,115 @@
+[21:24:29] start
+Performing Streamed Install
+Success
+[21:24:33] installiert
+OK
+  bash arg: -p
+  bash arg: de.athletesplace.app
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, de.athletesplace.app, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "de.athletesplace.app"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="de.athletesplace.app"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=248ms (0ms mobile, 0ms wifi, 248ms not connected)
+[21:25:20] APP LAEUFT NICHT
+List of devices attached
+emulator-5554	device
+
+01-01 21:24:07.767 D/nativeloader(  359): InitDefaultPublicLibraries for_preload=0: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libclang_rt.hwasan-aarch64-android.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3
+01-01 21:24:25.964 W/chromium( 1917): [0101/212425.964352:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 21:24:26.215 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+01-01 21:24:26.215 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+01-01 21:24:26.215 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+01-01 21:24:27.014 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+01-01 21:24:27.014 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+01-01 21:24:27.014 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+01-01 21:24:27.347 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+01-01 21:24:27.347 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+01-01 21:24:27.347 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+01-01 21:24:28.117 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+01-01 21:24:28.117 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+01-01 21:24:28.117 D/AppWidgetServiceImpl(  549): Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+01-01 21:24:30.415 I/ActivityManager(  549): Start proc 3100:com.android.chrome/u0a150 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+01-01 21:24:31.101 I/ActivityManager(  549): Start proc 3215:com.google.android.webview:webview_service/u0a133 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+01-01 21:24:32.325 W/ziparchive( 3279): Unable to open '/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/base.dm': No such file or directory
+01-01 21:24:32.325 W/ziparchive( 3279): Unable to open '/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/base.dm': No such file or directory
+01-01 21:24:32.361 I/artd    ( 3279): Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=
+01-01 21:24:32.361 I/artd    ( 3279): Opened FDs: 7:/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/base.apk 8:/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/oat/x86_64/base.odex.w0Uyjc.tmp
+01-01 21:24:32.416 W/dex2oat64( 3356): /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/base.apk --oat-fd=8 --oat-location=/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.a
+01-01 21:24:32.425 I/dex2oat64( 3356): /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA== --compiler-filter=verify --compilation
+01-01 21:24:33.227 I/ArtService(  549): Dexopt result: [packageName = de.athletesplace.app] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/base.apk, primaryAbi=true, abi=x86_64, 
+01-01 21:24:33.228 V/BackupManagerService(  549): [UserID:0] restoreAtInstall pkg=de.athletesplace.app token=1 restoreSet=0
+01-01 21:24:34.194 D/nativeloader( 3595): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.s
+01-01 21:24:34.246 W/Monkey  ( 3595): args: [-p, de.athletesplace.app, -c, android.intent.category.LAUNCHER, 1]
+01-01 21:24:34.246 W/Monkey  ( 3595):  arg: "de.athletesplace.app"
+01-01 21:24:34.247 W/Monkey  ( 3595): data="de.athletesplace.app"
+01-01 21:24:34.472 V/WindowManagerShell(  911): Transition requested: android.os.BinderProxy@35c278f TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat
+01-01 21:24:34.473 I/ActivityTaskManager(  549): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=de.athletesplace.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-01 21:24:34.707 D/CoreBackPreview(  549): Window{6a83076 u0 Splash Screen de.athletesplace.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4ec5f05, mPriority=0, mIsAnimationCallback=false}
+01-01 21:24:34.842 I/ActivityManager(  549): Start proc 3649:de.athletesplace.app/u0a192 for next-top-activity {de.athletesplace.app/de.athletesplace.app.MainActivity}
+01-01 21:24:34.897 D/nativeloader( 3649): Configuring clns-6 for other apk /data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de
+01-01 21:24:34.920 V/GraphicsEnvironment( 3649): ANGLE GameManagerService for de.athletesplace.app: false
+01-01 21:24:34.920 V/GraphicsEnvironment( 3649): de.athletesplace.app is not listed in per-application setting
+01-01 21:24:34.935 V/WindowManager(  549): Sent Transition #6 createdAt=01-01 21:24:34.462 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN c
+01-01 21:24:34.936 V/WindowManager(  549):     info={id=6 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{2ad2f9a Task{28e4af6 #8 type=standard A=10192:de.athletesplace.app}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x645d201 sb=Rect(0, 0 - 1080, 19
+01-01 21:24:35.625 I/cr_VariationsUtils( 3649): Failed reading seed file "/data/user/0/de.athletesplace.app/app_webview/variations_seed_new"
+01-01 21:24:35.625 I/cr_VariationsUtils( 3649): Failed reading seed file "/data/user/0/de.athletesplace.app/app_webview/variations_seed"
+01-01 21:24:35.698 E/AppHibernationService(  549): Package de.athletesplace.app is not installed for user 0
+01-01 21:24:35.698 E/AppHibernationService(  549): Package de.athletesplace.app is not installed for any user
+01-01 21:24:35.698 E/AppHibernationService(  549): Package de.athletesplace.app is not installed for user 0
+01-01 21:24:35.698 E/AppHibernationService(  549): Package de.athletesplace.app is not installed for any user
+01-01 21:24:35.902 I/ActivityManager(  549): Start proc 3744:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.athletesplace.app/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 21:24:36.010 I/SdkSandboxManager(  549): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='de.athletesplace.app, mAppProcessToken='null'}
+01-01 21:24:36.117 I/cr_WebViewApkApp( 3744): Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+01-01 21:24:36.242 W/chromium( 3649): [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 21:24:36.631 I/ActivityManager(  549): Start proc 3886:com.google.android.webview:webview_apk/u0a133 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+01-01 21:24:36.956 D/CarrierSvcBindHelper( 1144): onPackageAdded: de.athletesplace.app
+01-01 21:24:37.057 D/ImsResolver( 1144): maybeAddedImsService, packageName: de.athletesplace.app
+01-01 21:24:37.063 D/CarrierSvcBindHelper( 1144): onPackageModified: de.athletesplace.app
+01-01 21:24:37.128 D/ImsResolver( 1144): maybeAddedImsService, packageName: de.athletesplace.app
+01-01 21:24:37.218 D/CoreBackPreview(  549): Window{af5aacd u0 de.athletesplace.app/de.athletesplace.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@864657b, mPriority=0, mIsAnimatio
+01-01 21:24:37.499 I/WindowManager(  549): finishDrawing of relaunch: Window{af5aacd u0 de.athletesplace.app/de.athletesplace.app.MainActivity} 1241ms
+01-01 21:24:37.558 D/CoreBackPreview(  549): Window{6a83076 u0 Splash Screen de.athletesplace.app}: Setting back callback null
+01-01 21:24:37.562 I/ActivityTaskManager(  549): Displayed de.athletesplace.app/.MainActivity for user 0: +3s157ms
+01-01 21:24:37.564 W/InputManager-JNI(  549): Input channel object '6a83076 Splash Screen de.athletesplace.app (client)' was disposed without first being removed with the input manager!
+01-01 21:24:37.595 W/cr_AWNetworkFetcherTask( 3886): 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
+01-01 21:24:37.597 D/CoreBackPreview(  549): Window{af5aacd u0 de.athletesplace.app/de.athletesplace.app.MainActivity}: Setting back callback null
+01-01 21:24:37.665 W/InputManager-JNI(  549): Input channel object 'af5aacd de.athletesplace.app/de.athletesplace.app.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 21:24:37.923 I/AiAiEcho( 1770): AppFetcherImplV2 updateApps package:[de.athletesplace.app], userId:[0], reason:[package is added.].
+01-01 21:24:38.212 W/cr_AwContents( 3649): 	at org.chromium.android_webview.AwContents.m(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:10)
+01-01 21:24:38.212 W/cr_AwContents( 3649): 	at org.chromium.android_webview.AwContents.h(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:2)
+01-01 21:24:38.212 W/cr_AwContents( 3649): 	at com.android.webview.chromium.WebViewChromium.evaluateJavaScript(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:37)
+01-01 21:24:38.233 D/CoreBackPreview(  549): Window{73bc2b9 u0 de.athletesplace.app/de.athletesplace.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a28aac8, mPriority=0, mIsAnimatio
+01-01 21:24:38.269 I/AiAiEcho( 1770): AppFetcherImpl onPackageChanged de.athletesplace.app.
+01-01 21:24:38.274 I/AiAiEcho( 1770): AppIndexer Package:[de.athletesplace.app] UserProfile:[0] Enabled:[true].
+01-01 21:24:38.275 I/AiAiEcho( 1770): AppFetcherImplV2 updateApps package:[de.athletesplace.app], userId:[0], reason:[package is updated.].
+01-01 21:24:38.432 W/cr_AwContents( 3649): 	at org.chromium.android_webview.AwContents.m(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:10)
+01-01 21:24:38.432 W/cr_AwContents( 3649): 	at org.chromium.android_webview.AwContents.h(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:2)
+01-01 21:24:38.432 W/cr_AwContents( 3649): 	at com.android.webview.chromium.WebViewChromium.evaluateJavaScript(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:37)
+01-01 21:24:38.502 I/ImeTracker(  549): de.athletesplace.app:7d25848d: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-01 21:24:38.502 I/ImeTracker(  549): de.athletesplace.app:7d25848d: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 21:24:38.523 I/GoogleInputMethodService( 1681): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 in
+01-01 21:24:40.187 I/SafetyLabelChangedBroadcastReceiver(  914): received broadcast packageName: de.athletesplace.app, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+01-01 21:24:43.053 D/ProfileInstaller( 3649): Installing profile for de.athletesplace.app
+01-01 21:24:45.282 I/ActivityManager(  549): Background started FGS: Allowed [callingPackage: de.athletesplace.app; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=de.athletesplace.app/com.equimaps.capacitor_background_geolocation.Back
+01-01 21:24:54.989 I/BlockstoreStorage( 1586): Clearing Blockstore Data for package de.athletesplace.app [CONTEXT service_id=258 ]
+01-01 21:24:55.524 V/ActivityThread(  549): getPackageInfo() caused update to cached ApplicationInfo for package de.athletesplace.app
+01-01 21:24:55.525 D/nativeloader(  549): Configuring clns-18 for other apk . target_sdk_version=36, uses_libraries=, library_path=/data/app/~~V9rms8Ey7yDhCNq8iQbXMw==/de.athletesplace.app-vOxfrNixXa5a0xY3Wgr_uA==/lib/x86_64, permitted_path=/data:/mnt/expand
+01-01 21:24:55.536 V/ActivityThread(  911): getPackageInfo() caused update to cached ApplicationInfo for package de.athletesplace.app
+01-01 21:25:06.183 I/cr_CronetUrlRequestContext( 4559): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@1a60d92
+01-01 21:25:13.701 I/ActivityManager(  549): Killing 3649:de.athletesplace.app/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+01-01 21:25:13.733 I/ImeTracker(  549): de.athletesplace.app:337e60e9: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+01-01 21:25:13.734 I/WindowManager(  549): WIN DEATH: Window{73bc2b9 u0 de.athletesplace.app/de.athletesplace.app.MainActivity}
+01-01 21:25:13.734 W/InputManager-JNI(  549): Input channel object '73bc2b9 de.athletesplace.app/de.athletesplace.app.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 21:25:13.736 I/ImeTracker(  549): de.athletesplace.app:337e60e9: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 21:25:13.739 W/ForegroundServiceTypeLoggerModule(  549): Logger should be tracking FGS types correctly for UID 10192 in package de.athletesplace.app
+01-01 21:25:13.739 I/ActivityManager(  549): Killing 3744:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed
+01-01 21:25:13.740 W/ActivityTaskManager(  549): Force removing ActivityRecord{d310b91 u0 de.athletesplace.app/.MainActivity t8}: app died, no saved state
+01-01 21:25:13.742 V/WindowManagerShell(  911): Transition requested: android.os.BinderProxy@e0f34a1 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN ca
