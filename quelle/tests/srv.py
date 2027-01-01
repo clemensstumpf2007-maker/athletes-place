@@ -1,0 +1,76 @@
+# Testserver: spricht wie Supabase, dahinter echtes Postgres mit dem echten Schema
+import subprocess,json,re,uuid,os,threading,mimetypes
+from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+from ap import AP,frei
+PORT=frei();D=AP+'server/';DB=f'ap_{PORT}';M=f'/tmp/medien_{PORT}'
+def sql(q,db=None,ok=True):
+    r=subprocess.run(['psql','-h','/tmp','-p','5544','-U','postgres','-d',db or DB,'-qAtX','-v','ON_ERROR_STOP=1'],input=q,capture_output=True,text=True)
+    if ok and r.returncode:raise Exception(r.stderr.strip())
+    return r.stdout.strip() if ok else r
+def neu():
+    subprocess.run(['rm','-rf',M]);os.makedirs(M)
+    sql(f"drop database if exists {DB} with (force)",'postgres');sql(f"create database {DB}",'postgres')
+    sql(open(D+'test_umgebung.sql').read());sql('begin;'+open(D+'schema.sql').read()+';commit;')
+    global T;T={}
+    for l in sql("select p.proname||'|'||coalesce(array_to_string(p.proargnames,','),'')||'|'||coalesce(array_to_string(array(select format_type(x,null) from unnest(p.proargtypes) x),','),'') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'").split('\n'):
+        a,b,c=l.split('|');T[a]=dict(zip(b.split(','),c.split(','))) if b else {}
+def lit(v,t):
+    if v is None:return 'null::'+t
+    if t.endswith('[]'):return 'array['+','.join(lit(x,t[:-2]) for x in v)+']::'+t
+    if t=='jsonb':v=json.dumps(v)
+    elif isinstance(v,bool):v=str(v).lower()
+    return "'"+str(v).replace("'","''")+"'::"+t
+def rpc(u,f,**a):
+    if f not in T:raise Exception('ERROR:  unbekannt '+f)
+    q=f"begin;set local role {'authenticated' if u else 'anon'};select set_config('request.jwt.claim.sub','{u or ''}',true) \\g /dev/null\nselect to_jsonb(public.{f}("+','.join(f'{k}:={lit(v,T[f][k])}' for k,v in a.items())+"));commit;"
+    o=sql(q);return json.loads(o) if o else None
+class H(BaseHTTPRequestHandler):
+    protocol_version='HTTP/1.1'
+    def log_message(s,*a):pass
+    def raus(s,c,b=b'',t='application/json'):
+        if not isinstance(b,bytes):b=json.dumps(b).encode()
+        s.send_response(c);s.send_header('Content-Type',t);s.send_header('Content-Length',str(len(b)));s.send_header('Access-Control-Allow-Origin','*');s.send_header('Access-Control-Allow-Headers','*');s.send_header('Access-Control-Allow-Methods','*');s.end_headers()
+        if s.command!='HEAD':s.wfile.write(b)
+    def do_OPTIONS(s):s.raus(200)
+    def wer(s):
+        t=(s.headers.get('Authorization') or '').replace('Bearer ','');return t[4:40] if t.startswith('tok-') else None
+    def tut(s,u,m):return {'access_token':'tok-'+u+'-'+uuid.uuid4().hex[:6],'refresh_token':'ref-'+u,'expires_in':3600,'user':{'id':u,'email':m}}
+    def leib(s):return s.rfile.read(int(s.headers.get('Content-Length') or 0))
+    def do_POST(s):
+        p,b=s.path.split('?')[0],s.leib();u=s.wer()
+        try:
+            if p.startswith('/rest/v1/rpc/'):return s.raus(200,rpc(u,p[13:],**json.loads(b or b'{}')))
+            if p=='/auth/v1/signup':
+                j=json.loads(b)
+                if len(j['password'])<8:return s.raus(422,{'error_code':'weak_password','msg':'x'})
+                if sql(f"select 1 from auth.users where email={lit(j['email'],'text')}"):return s.raus(422,{'error_code':'user_already_exists','msg':'x'})
+                return s.raus(200,s.tut(sql(f"insert into auth.users(email,pw) values({lit(j['email'],'text')},{lit(j['password'],'text')}) returning id"),j['email']))
+            if p=='/auth/v1/token':
+                j=json.loads(b)
+                if 'refresh' in s.path:return s.raus(200,s.tut(j['refresh_token'][4:],'')) if sql(f"select 1 from auth.users where id='{j['refresh_token'][4:]}'") else s.raus(400,{'error_code':'refresh_token_not_found'})
+                i=sql(f"select id from auth.users where email={lit(j['email'],'text')} and pw={lit(j['password'],'text')}");return s.raus(200,s.tut(i,j['email'])) if i else s.raus(400,{'error_code':'invalid_credentials','msg':'x'})
+            if p.startswith('/auth/v1/'):return s.raus(200,{})
+            if p.startswith('/storage/v1/object/list/'):
+                f=json.loads(b)['prefix'].strip('/');d=M+'/'+f;return s.raus(200,[{'name':x} for x in os.listdir(d)] if f==u and os.path.isdir(d) else [])
+            if p.startswith('/storage/v1/object/medien/'):
+                n=p[26:]
+                if not u or n.split('/')[0]!=u:return s.raus(403,{'message':'new row violates row-level security policy'})
+                os.makedirs(M+'/'+u,exist_ok=True);open(M+'/'+n,'wb').write(b);return s.raus(200,{'Key':n})
+        except Exception as e:
+            m=re.sub(r'^.*?ERROR:\s+','',str(e).split('\n')[0]);return s.raus(400,{'message':m,'code':'28000' if 'melde' in m or 'gesperrt' in m else 'P0001'})
+        s.raus(404,{})
+    def do_DELETE(s):
+        for n in json.loads(s.leib() or b'{}').get('prefixes',[]):
+            if n.split('/')[0]==s.wer() and os.path.exists(M+'/'+n):os.remove(M+'/'+n)
+        s.raus(200,[])
+    def do_GET(s):
+        p=s.path.split('?')[0].split('#')[0];f=None
+        if p.startswith('/storage/v1/object/public/medien/'):f=M+'/'+p[33:]
+        elif p.startswith('/athletes-place/'):f=AP+(p[16:] or 'index.html')
+        if f and os.path.isfile(f):
+            b=open(f,'rb').read()
+            if f.endswith('.js'):b=re.sub(rb'''SB\s*=\s*\{\s*url:\s*["']https://[a-z]+\.supabase\.co["'],\s*key:\s*["'][^"']*["'],\s*mail:\s*(true|!0)''',f"SB={{url:'http://127.0.0.1:{PORT}',key:'k',mail:false".encode(),b)
+            return s.raus(200,b,mimetypes.guess_type(f)[0] or 'application/octet-stream')
+        s.raus(404,{})
+def los(port=PORT):
+    neu();h=ThreadingHTTPServer(('127.0.0.1',port),H);threading.Thread(target=h.serve_forever,daemon=True).start();return h

@@ -1,0 +1,10 @@
+// Kleiner HTTP/2-Server, verhält sich wie GitHub Pages: gzip, max-age=600, ETag
+import http2 from 'node:http2';import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import crypto from 'node:crypto';import{execSync}from'node:child_process';
+const root=path.resolve(process.argv[2]),port=+process.argv[3]||8443,T={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',jpg:'image/jpeg',webp:'image/webp',avif:'image/avif',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2',ttf:'font/ttf',webmanifest:'application/manifest+json'};
+const gz=new Map();
+if(!fs.existsSync('/tmp/ap-k.pem'))execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/ap-k.pem -out /tmp/ap-c.pem -days 365 -subj /CN=localhost -addext "subjectAltName=DNS:localhost"`,{stdio:'ignore'});
+http2.createSecureServer({key:fs.readFileSync('/tmp/ap-k.pem'),cert:fs.readFileSync('/tmp/ap-c.pem'),allowHTTP1:true},(q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.startsWith('/athletes-place'))p=p.slice(15);if(p.endsWith('/')||!p)p+='index.html';const f=path.join(root,p);
+ if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404,{'content-type':'text/html'});return r.end('404')}
+ const e=path.extname(f).slice(1),st=fs.statSync(f),k=f+st.mtimeMs,et='"'+crypto.createHash('md5').update(k).digest('hex').slice(0,16)+'"',h={'content-type':T[e]||'application/octet-stream','cache-control':'max-age=600',etag:et,'access-control-allow-origin':'*'};
+ if(q.headers['if-none-match']==et){r.writeHead(304,h);return r.end()}
+ let b;if(/^(html|js|css|json|svg|webmanifest)$/.test(e)&&/gzip/.test(q.headers['accept-encoding']||'')){if(!gz.has(k))gz.set(k,zlib.gzipSync(fs.readFileSync(f),{level:6}));b=gz.get(k);h['content-encoding']='gzip';h.vary='Accept-Encoding'}else b=fs.readFileSync(f);h['content-length']=b.length;r.writeHead(200,h);r.end(q.method=='HEAD'?undefined:b)}).listen(port,()=>console.log('laeuft',root,port));

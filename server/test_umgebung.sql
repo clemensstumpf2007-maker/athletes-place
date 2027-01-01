@@ -1,5 +1,5 @@
 -- Nur für Tests: ahmt die Teile von Supabase nach, die das Schema braucht
-create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;
+do $r$ begin create role anon nologin; exception when duplicate_object then null; end $r$;do $r$ begin create role authenticated nologin; exception when duplicate_object then null; end $r$;do $r$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $r$;
 create schema auth;create schema storage;
 create table auth.users(id uuid primary key default gen_random_uuid(),email text unique,pw text);
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
