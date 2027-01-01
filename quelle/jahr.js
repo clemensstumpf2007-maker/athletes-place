@@ -616,6 +616,7 @@ const Jahr = (() => {
     const d = daten(y);
     if (d.n < 3) return say('Dafür brauchst du mindestens drei Trainings in dem Jahr.');
     closeS();
+    LS('ap-jahr', y);
     const e = el();
     e.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -883,7 +884,7 @@ V.jahr = () => {
           .join('')}</div>`
       : '') +
     (d.n > 2 ? jaK(y) : '') +
-    `<section class="card"><h2>${jetzt ? `Deine Fitness ${tr}. ${fr > 4 ? 'Du bist frisch.' : fr < -8 ? 'Du bist gerade müde.' : 'Du bist gut im Rhythmus.'}` : `So lief dein ${y}`}</h2><div class="nums">${[
+    `<section class="card"><h2>${jetzt ? `Deine Fitness ${tr}. ${fr > 4 ? 'Du bist frisch.' : fr < -8 ? 'Du bist gerade müde.' : 'Du bist gut im Rhythmus.'}` : `So lief dein ${y}`}</h2><div class="nums n3">${[
       [de(L[1], 0), 'Fitness'],
       [de(L[2], 0), 'Müdigkeit'],
       [(fr > 0 ? '+' : '') + de(fr, 0), 'Form'],
@@ -891,22 +892,22 @@ V.jahr = () => {
       .map(x => stat(x[0], x[1]))
       .join(
         '',
-      )}</div><svg class="jkv" viewBox="0 0 320 130" role="img" aria-label="Fitness von ${de(k[0]?.[1] || 0, 0)} auf ${de(L[1], 0)}, Müdigkeit ${de(L[2], 0)}"><path d="${ln(1)}L${X(k.length - 1)} 112L0 112Z" fill="var(--red)" opacity=".22"/><path d="${ln(2)}" fill="none" stroke="var(--mut)" stroke-width="1.2"/><path d="${ln(1)}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/><text x="0" y="128">${nice(k[0]?.[0] || today())}</text><text x="320" y="128" text-anchor="end">${jetzt ? 'heute' : '31. Dez.'}</text></svg><div class="row"><span class="jl"><i style="background:var(--red)"></i>Fitness</span><span class="jl"><i style="background:var(--mut)"></i>Müdigkeit</span></div><details><summary>Was heißt das?</summary><p>Fitness ist dein Trainingsschnitt über etwa sechs Wochen, Müdigkeit der über eine Woche. Die Form ist der Unterschied. Plus heißt ausgeruht, Minus heißt: viel trainiert. Das ist ein Richtwert aus Dauer und Anstrengung.</p></details></section>
- <section class="card"><h2>${d.tage.size} Trainingstage</h2><svg class="jtg" viewBox="0 0 424 70" role="img" aria-label="${d.tage.size} Trainingstage im Jahr ${y}">${(() => {
+      )}</div><svg class="jkv" viewBox="0 0 320 134" role="img" aria-label="Fitness von ${de(k[0]?.[1] || 0, 0)} auf ${de(L[1], 0)}, Müdigkeit ${de(L[2], 0)}"><path d="${ln(1)}L${X(k.length - 1)} 112L0 112Z" fill="var(--red)" opacity=".22"/><path d="${ln(2)}" fill="none" stroke="var(--mut)" stroke-width="1.2"/><path d="${ln(1)}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/><text x="0" y="131">${nice(k[0]?.[0] || today())}</text><text x="320" y="131" text-anchor="end">${jetzt ? 'heute' : '31. Dez.'}</text></svg><div class="row"><span class="jl"><i style="background:var(--red)"></i>Fitness</span><span class="jl"><i style="background:var(--mut)"></i>Müdigkeit</span></div><details><summary>Was heißt das?</summary><p>Fitness ist dein Trainingsschnitt über etwa sechs Wochen, Müdigkeit der über eine Woche. Die Form ist der Unterschied. Plus heißt ausgeruht, Minus heißt: viel trainiert. Das ist ein Richtwert aus Dauer und Anstrengung.</p></details></section>
+ <section class="card"><h2>${d.tage.size} Trainingstage</h2><svg class="jtg" viewBox="0 0 358 216" role="img" aria-label="${d.tage.size} Trainingstage im Jahr ${y}">${(() => {
    let o = '';
-   const a = y + '-01-01',
-     m0 = mon(a);
-   for (let t = a; t.startsWith(y); t = add(t, 1)) {
-     const c = Math.floor(diff(m0, t) / 7),
-       an = d.tage.has(t);
-     o += `<rect x="${c * 8}" y="${wd(t) * 8}" width="6.500" height="6.500" rx="2" fill="${an ? 'var(--red)' : 'var(--soft)'}"/>`;
+   for (let m = 0; m < 12; m++) {
+     o += `<text x="0" y="${m * 18 + 14}">${Jahr.MN[m]}</text>`;
+     for (let t = 1, D = new Date(+y, m + 1, 0).getDate(); t <= D; t++) {
+       const an = d.tage.has(`${y}-${p2(m + 1)}-${p2(t)}`);
+       o += `<circle cx="${41 + (t - 1) * 10.4}" cy="${m * 18 + 9}" r="${an ? 4.6 : 2}" fill="${an ? 'var(--red)' : 'var(--line)'}"/>`;
+     }
    }
    return o;
- })()}${Jahr.MN.map((n, i) => (i % 2 ? '' : `<text x="${Math.floor(diff(mon(y + '-01-01'), `${y}-${p2(i + 1)}-01`) / 7) * 8}" y="69">${n}</text>`)).join('')}</svg><div class="nums">${[
+ })()}</svg><div class="nums n3">${[
    [d.n, 'Trainings'],
    [de(d.std, 0), 'Stunden'],
    d.km >= 1 && [de(d.km, 0), 'Kilometer'],
-   d.kg >= 1000 && [de(d.kg / 1000, 1), 'Tonnen'],
+   d.kg >= 1000 && [de(d.kg / 1000, d.kg < 1e5 ? 1 : 0), 'Tonnen'],
    [d.bs, 'Wochen am Stück'],
  ]
    .filter(Boolean)
@@ -932,24 +933,19 @@ V.jahr = () => {
 };
 TILES.unshift(['jahr', 'jahr', 'Dein Jahr']);
 {
-  const s0 = V.statistik;
-  V.statistik = () =>
-    s0().replace(
-      '</h1></div>',
-      '</h1></div><button class="pick" data-go="jahr"><b>Dein Jahr</b><span>Fitness, Trainingstage und Jahresrückblick</span></button>',
-    );
+  // Dezember und Januar: erst groß, nach dem ersten Ansehen nur noch als Zeile
   const h0 = V.home;
   V.home = () => {
-    let h = h0();
     const m = today().slice(5),
-      y = Jahr.std();
-    if (
-      (m < '12-01' && m > '01-31') ||
-      W.filter(w => w.date.startsWith(m < '02' ? String(+today().slice(0, 4) - 1) : y)).length < 3
-    )
-      return h;
-    const z = jaK(m < '02' ? String(+today().slice(0, 4) - 1) : y),
-      i = h.indexOf('<button class="gpsb"');
-    return i < 0 ? h : h.slice(0, i) + z + h.slice(i);
+      y = m < '02' ? String(+today().slice(0, 4) - 1) : Jahr.std();
+    return (m < '12-01' && m > '01-31') || W.filter(w => w.date.startsWith(y)).length < 3
+      ? h0()
+      : hPlatz(
+          h0(),
+          'jahr',
+          LS('ap-jahr') == y
+            ? hZeile(`<i>${ic('jahr')}</i>`, `Dein Jahresrückblick ${y}`, '', `data-act="jahr" data-y="${y}"`, 'solo')
+            : jaK(y),
+        );
   };
 }

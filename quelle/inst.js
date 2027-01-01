@@ -253,10 +253,9 @@
     zeig = () => web && !steht && !da && !LS('ap-app');
   const h0 = V.home;
   V.home = () => {
-    const h = h0();
-    if (!zeig()) return h;
-    const i = h.indexOf('<button class="gpsb"');
-    return i < 0 ? h + karte() : h.slice(0, i) + karte() + h.slice(i);
+    // Der Hinweis kommt erst, wenn jemand dabei ist, und nur nach einem Training oder am Wochenende
+    const da3 = W.length > 2 && (wd(today()) > 4 || W.some(w => w.date == today()));
+    return hPlatz(h0(), 'app', zeig() && da3 ? karte() : '');
   };
   const o0 = V.onb;
   V.onb = () => {

@@ -130,12 +130,14 @@ SH.mehr = d => {
 const mehrK = (d, t) =>
   `<button class="pick" data-sh="mehr" data-d="${d}"><b>${t}</b><span>Sieh, was dich weiterbringt und was zu viel ist</span></button>`;
 const ho4 = V.home;
-V.home = () => {
-  const h = ho4();
-  return tagLage(today()).n && !isIll()
-    ? h.replace('<button class="fyb"', mehrK(today(), 'Noch ein Training heute') + '<button class="fyb"')
-    : h;
-};
+V.home = () =>
+  hPlatz(
+    ho4(),
+    'extra',
+    tagLage(today()).n && !isIll()
+      ? `<button data-sh="mehr" data-d="${today()}">${ic('plus')}<span>Noch ein Training</span></button>`
+      : '',
+  );
 const pla0 = V.plan;
 V.plan = () => {
   const h = pla0(),
@@ -224,8 +226,19 @@ SH.neues = () =>
 const ho5 = V.home;
 V.home = () => {
   const n = (isOwn() ? NEWS().filter(n => n.st == 'entwurf') : [])[0] || (S.onb || S.start ? nNeu()[0] : null),
-    h = ho5();
-  return n ? h.replace('<button class="kt"', nCard(n, 1) + '<button class="kt"') : h;
+    l = nNeu().length;
+  return hPlatz(
+    ho5(),
+    'neues',
+    n
+      ? hZeile(
+          `<i>${ic('bolt')}</i>`,
+          esc(n.t),
+          n.st == 'entwurf' ? 'Entwurf, nur für dich sichtbar' : `Neu für dein Training${l > 1 ? `, ${l} Vorschläge` : ''}`,
+          'data-sh="neues"',
+        )
+      : '',
+  );
 };
 TILES.splice(2, 0, ['s:neues', 'bolt', 'Neues zum Training']);
 

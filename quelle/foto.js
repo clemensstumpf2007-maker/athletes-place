@@ -383,16 +383,10 @@ SH.add = d =>
   );
 const hom0 = V.home;
 V.home = () => {
-  const l = wandA()
-      .filter(p => !p.priv && p.m)
-      .slice(0, 3),
-    h = hom0(),
-    i = h.indexOf('</button>', h.indexOf('class="fyb"')) + 9,
-    im =
-      l.length == 3 ? l.map(p => `<img src="${url(p.m)}" alt="" loading="lazy">`) : ['zug3', 'wasser', 'rad'].map(n => fImg(n));
-  return (
-    h.slice(0, i) +
-    `<button class="fyb" data-act="com" data-v="wand">${im.join('')}<span><b>Fotowand</b>${wandA().some(p => !p.priv) ? 'Sportbilder aus der Community' : 'Häng das erste Bild auf'}</span></button>` +
-    h.slice(i)
+  const p = wandA().find(p => !p.priv && p.m);
+  return hPlatz(
+    hom0(),
+    'bunt',
+    `<button class="fyb" data-act="com" data-v="wand">${p ? `<img src="${url(p.m)}" alt="" loading="lazy">` : fImg('zug3')}<span><b>Fotowand</b>${wandA().some(p => !p.priv) ? 'Bilder aus der Community' : 'Häng das erste Bild auf'}</span></button>`,
   );
 };

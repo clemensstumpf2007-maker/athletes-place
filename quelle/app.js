@@ -130,7 +130,7 @@ const okPic = p => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p || ''),
     const n = i == me() ? S.nick || 'Du' : who(i),
       h = [...String(i)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
     const pc = i == me() ? S.pic : COM.people[i]?.pic;
-    return `<span class="av" style="background:${['#b5290c', '#2b3bf0', '#0d6e4f', '#8a2f8f', '#8a5a00', '#0b6a8f'][h % 6]};${s}">${esc(n.slice(0, 1).toUpperCase())}${okPic(pc) ? `<img src="${pc}" alt="">` : ''}</span>`;
+    return `<span class="av" style="${['background:#343a3a', 'background:#ecece6;color:#0a0b0b', 'background:var(--soft);color:var(--redt)', 'background:#8b9593;color:#0a0b0b', 'background:linear-gradient(#0a0b0ba6,#0a0b0ba6),var(--red)'][h % 5]};${s}">${esc(n.slice(0, 1).toUpperCase())}${okPic(pc) ? `<img src="${pc}" alt="">` : ''}</span>`;
   };
 const ago = t => {
   const m = Math.round((Date.now() - t) / 6e4),
@@ -1243,7 +1243,7 @@ function draw() {
       D = diff(t0, d.at(-1)[0]) || 1,
       X = k => 8 + ((w - 16) * diff(t0, k)) / D,
       Y = v => 170 - ((v - a) / (z - a || 1)) * 120;
-    l.innerHTML = `<path d="M${d.map(x => X(x[0]) + ' ' + Y(x[1])).join('L')}V186H8Z" fill="var(--cob)" opacity=".12"/><path d="M${d.map(x => X(x[0]) + ' ' + Y(x[1])).join('L')}" fill="none" stroke="var(--cob)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${d.map(x => `<circle cx="${X(x[0])}" cy="${Y(x[1])}" r="5" fill="var(--cob)"/>`).join('')}<text x="4" y="204">${nice(t0)}</text><text x="${w - 4}" y="204" text-anchor="end">${nice(d.at(-1)[0])}</text><text x="4" y="18">Von ${de(d[0][1])} auf ${de(d.at(-1)[1])} kg</text>`;
+    l.innerHTML = `<path d="M${d.map(x => X(x[0]) + ' ' + Y(x[1])).join('L')}V186H8Z" fill="var(--cob)" opacity=".12"/><path d="M${d.map(x => X(x[0]) + ' ' + Y(x[1])).join('L')}" fill="none" stroke="var(--cob)" stroke-width="${d.length > 40 ? 2 : 4}" stroke-linejoin="round" stroke-linecap="round"/>${(d.length > 40 ? d.slice(-1) : d).map(x => `<circle cx="${X(x[0])}" cy="${Y(x[1])}" r="5" fill="var(--cob)"/>`).join('')}<text x="4" y="204">${nice(t0)}</text><text x="${w - 4}" y="204" text-anchor="end">${nice(d.at(-1)[0])}</text><text x="4" y="18">Von ${de(d[0][1])} auf ${de(d.at(-1)[1])} kg</text>`;
   }
 }
 function drawMap() {
@@ -1320,10 +1320,7 @@ const Sofort = (() => {
         f = {};
       for (const c of ['--red', '--redt', '--bg', '--card', '--soft', '--line', '--cobt'])
         if (st.getPropertyValue(c)) f[c] = st.getPropertyValue(c);
-      localStorage.setItem(
-        K,
-        JSON.stringify({ ...o, n: q.innerHTML, i: NAV.findIndex(z => z && z[0] == 'home'), f }),
-      );
+      localStorage.setItem(K, JSON.stringify({ ...o, n: q.innerHTML, i: NAV.findIndex(z => z && z[0] == 'home'), f }));
       letzt = x;
     } catch (e) {
       weg();
@@ -1427,6 +1424,7 @@ function render() {
   Sofort.roh = h;
   fokZ(document.body, f);
   Weg.gezeichnet();
+  document.body.dataset.v = view;
   document.body.classList.toggle('fs', view == 'community' && ext.com == 'fyp');
   reelU();
   paint();

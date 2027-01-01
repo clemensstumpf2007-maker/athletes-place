@@ -81,11 +81,14 @@ function fmStand(d = today()) {
           : 'Genau in deinem Schnitt.',
   };
 }
-const ring = (p, b, g = 150) => {
-  const r = 62,
-    u = 2 * Math.PI * r,
-    a = b != null ? (((b / 100) * 360 - 90) * Math.PI) / 180 : 0;
-  return `<svg class="ring" viewBox="0 0 150 150" style="width:${g}px" role="img" aria-label="Tagesform ${p} von 100${b != null ? `, Schnitt ${b}` : ''}"><circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--soft)" stroke-width="13"/><circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--red)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(u * p) / 100} ${u}" transform="rotate(-90 75 75)"/>${b != null ? `<line x1="${75 + Math.cos(a) * 52}" y1="${75 + Math.sin(a) * 52}" x2="${75 + Math.cos(a) * 72}" y2="${75 + Math.sin(a) * 72}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>` : ''}<text x="75" y="92" text-anchor="middle" fill="var(--ink)" font-family="Anton,Archivo Black,sans-serif" font-size="50">${p}</text></svg>`;
+// Tagesform als Stadionrunde, der Strich zeigt den eigenen Schnitt
+const ring = (p, b, g = 0) => {
+  const d = stad(10, 10, 180, 92),
+    q = (r, w) => {
+      const a = stadP(10 - r, 10 - r, 180 + 2 * r, 92 + 2 * r, b / 100);
+      return a.map(n => n.toFixed(1)).join(w);
+    };
+  return `<svg class="ring" viewBox="0 0 200 112" ${g ? `style="width:${g}px"` : ''} role="img" aria-label="Tagesform ${p} von 100${b != null ? `, Schnitt ${b}` : ''}"><path d="${d}" fill="none" stroke="var(--soft)" stroke-width="15"/><path d="${d}" pathLength="100" fill="none" stroke="var(--red)" stroke-width="15" stroke-dasharray="${p} 100"/>${b != null ? `<path d="M${q(-9, ' ')}L${q(9, ' ')}" stroke="var(--ink)" stroke-width="4"/>` : ''}<text x="100" y="79" text-anchor="middle" fill="var(--ink)" font-family="Anton,Archivo Black,sans-serif" font-size="58">${p}</text></svg>`;
 };
 const hhmm = m => {
     m = ((Math.round(m) % 1440) + 1440) % 1440;
@@ -145,6 +148,7 @@ const gwZ = g => {
 V.tagesform = () => {
   const f = fmStand(),
     pl = planned(today()).filter(s => !s.re && !s.fix && !s.race),
+    fest = planned(today()).some(s => s.fix || s.race),
     le = (S.feel?.d == today() && S.feel.v == 'müde') || isIll(),
     gs = gsort().filter(g => !g.date || g.date >= today()),
     J =
@@ -161,7 +165,7 @@ V.tagesform = () => {
   return (
     bk('Dein Tag', 'home') +
     (f
-      ? `<section class="card fmk"><div class="fmr">${ring(f.p, f.b)}<div><h2>${f.ti}</h2><p>${f.un}</p></div></div><div class="fmt">${f.t.map(x => `<div><span class="hd"><span>${x[0]}</span><b>${x[1]}</b></span><div class="pb"><i style="width:${x[1]}%"></i></div></div>`).join('')}</div>${f.st == 'ruhe' ? '<p>Kein Training, bis es dir besser geht. Bei starken oder ungewohnten Beschwerden geh zum Arzt, bei Brustschmerz, Atemnot oder Ohnmacht ruf die 112.</p>' : f.st == 'ruhig' ? (pl.length ? (le ? '<p>Dein Training heute ist schon leichter eingestellt.</p>' : `<p>${f.c.sl < 5 ? 'Du hast wenig geschlafen, heute keine Maximalversuche. ' : ''}Willst du das Training heute leichter machen?</p><button class="p" data-act="feel" data-v="müde">Heute leichter</button>`) : '<p>Heute steht nichts an. Ein Spaziergang und früh ins Bett reichen.</p>') : f.st == 'voll' ? `<p>${pl.length ? 'Zieh dein Training voll durch. Wenn es leicht fällt, nimm beim letzten Satz oder Abschnitt etwas mehr.' : 'Heute ist frei. Wenn du Lust hast, passt auch ein Training.'}</p>${pl.length ? '' : `<button data-sh="mehr">Training dazunehmen</button>`}` : '<p>Trainiere nach Plan und hör auf dein Gefühl.</p>'}<button data-sh="checkin">Check-in ändern</button></section>`
+      ? `<section class="card fmk"><div class="fmr">${ring(f.p, f.b)}<div><h2>${f.ti}</h2><p>${f.un}</p></div></div><div class="fmt">${f.t.map(x => `<div><span class="hd"><span>${x[0]}</span><b>${x[1]}</b></span><div class="pb"><i style="width:${x[1]}%"></i></div></div>`).join('')}</div>${f.st == 'ruhe' ? '<p>Kein Training, bis es dir besser geht. Bei starken oder ungewohnten Beschwerden geh zum Arzt, bei Brustschmerz, Atemnot oder Ohnmacht ruf die 112.</p>' : f.st == 'ruhig' ? (pl.length ? (le ? '<p>Dein Training heute ist schon leichter eingestellt.</p>' : `<p>${f.c.sl < 5 ? 'Du hast wenig geschlafen, heute keine Maximalversuche. ' : ''}Willst du das Training heute leichter machen?</p><button class="p" data-act="feel" data-v="müde">Heute leichter</button>`) : `<p>${fest ? 'Nimm deinen Termin heute locker.' : 'Heute steht nichts an. Ein Spaziergang und früh ins Bett reichen.'}</p>`) : f.st == 'voll' ? `<p>${pl.length || fest ? 'Zieh dein Training voll durch. Wenn es leicht fällt, nimm beim letzten Satz oder Abschnitt etwas mehr.' : 'Heute ist frei. Wenn du Lust hast, passt auch ein Training.'}</p>${pl.length || fest ? '' : `<button data-sh="mehr">Training dazunehmen</button>`}` : '<p>Trainiere nach Plan und hör auf dein Gefühl.</p>'}<button data-sh="checkin">Check-in ändern</button></section>`
       : `<section class="card"><h2>Wie bist du drauf?</h2><p>Fünf kurze Fragen, dann weißt du, ob heute Vollgas oder ruhig dran ist.</p><button class="p" data-sh="checkin">Check-in machen</button></section>`) +
     `<section class="card"><h2>Dein Tagesablauf</h2><div class="abl">${ab.map((x, i) => `<div class="${i == nx ? 'nx' : i < nx || nx < 0 ? 'vb' : ''}"><b>${hhmm(x[0])}</b><span>${x[3] ? `<button class="txt" data-sh="ses" data-k="${x[3].orig}" data-d="${x[3].date}">${esc(x[1])}</button>` : esc(x[1])}<small>${esc(x[2])}</small></span></div>`).join('')}</div><div class="g2"><label for="fm-w">Aufstehen<input id="fm-w" type="time" value="${esc(S.wach || '07:00')}"></label>${sel(
       'Schlafziel',
@@ -278,12 +282,18 @@ document.addEventListener('change', e => {
 {
   const h0 = V.home;
   V.home = () => {
-    let h = h0();
-    const f = fmStand(),
-      k = `<button class="fmh" data-go="tagesform" ${f ? '' : 'data-neu="1"'}>${f ? ring(f.p, f.b, 84) : `<i>${ic('form')}</i>`}<span><b>${f ? f.ti : 'Wie ist deine Form heute?'}</b><small>${f ? f.un : 'Kurzer Check-in, dann weißt du es'}</small></span>${ic('next')}</button>`;
-    h = h.replace(/<div><b class="lbl">Wie fühlst du dich\?<\/b><div class="seg">[\s\S]*?<\/div><\/div>/, '');
-    const i = h.indexOf('<button class="gpsb"');
-    return i < 0 ? h : h.slice(0, i) + k + h.slice(i);
+    const f = fmStand();
+    return hPlatz(
+      h0(),
+      'form',
+      hZeile(
+        f ? ring(f.p, f.b, 76, 1) : `<i>${ic('form')}</i>`,
+        f ? f.ti : 'Wie ist deine Form heute?',
+        f ? f.un : 'Kurzer Check-in, dann weißt du es',
+        f ? 'data-go="tagesform"' : 'data-sh="checkin"',
+        'fmh',
+      ),
+    );
   };
 }
 TILES.unshift(['tagesform', 'form', 'Dein Tag'], ['split', 'cal', 'Split']);

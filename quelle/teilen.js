@@ -22,19 +22,6 @@ const zwAll = ctx =>
   `<div class="zwr">${gsort()
     .map(g => zwK(g, ctx))
     .join('')}</div>`;
-const tl_ho7 = V.home;
-V.home = () => {
-  let h = tl_ho7();
-  const a = h.indexOf('<section class="gls">'),
-    e = a < 0 ? -1 : h.indexOf('</section>', a) + 10,
-    gps = `<button class="gpsb" data-sh="gps"><i>${ic('ziel')}</i><span><b>Strecke aufzeichnen</b>Live mit GPS und Karte</span></button>`;
-  if (a < 0) return h;
-  const g = h.slice(a, e);
-  h = h.slice(0, a) + h.slice(e);
-  const d = h.indexOf('<div class="dsts">'),
-    i = h.indexOf('</div>', d);
-  return d < 0 || i < 0 ? h + gps + g : h.slice(0, i + 6) + gps + g + h.slice(i + 6);
-};
 const tl_ich7 = V.ich;
 V.ich = () => {
   const h = tl_ich7();

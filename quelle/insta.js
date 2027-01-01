@@ -18,8 +18,18 @@ const dayS = k => {
     p = planned(k);
   return { k, d, p, sp: d[0] ? fSp(d[0]) : p[0] ? fSp(p[0]) : null };
 };
-const dayC = x =>
-  `<button class="dst ${x.k == today() ? 'now' : ''} ${x.d.length ? 'ok' : ''} ${x.sp ? '' : 'off'}" data-act="svo" data-v="${x.k}" aria-label="${nice(x.k)}${x.d.length ? ', geschafft' : x.p.length ? ', geplant: ' + esc(x.p[0].title) : ', frei'}">${x.sp ? pImg(x.sp, x.d[0]?.id || x.k) : ''}<b>${WD[wd(x.k)]}</b>${x.d.length ? `<i>${ic('ok')}</i>` : ''}</button>`;
+// Kurzer Wert fürs Wochenband: Kilometer, Tonnen oder Minuten
+const wKurz = (w, d) =>
+    d && w.type == 'gym' && vol(w) >= 1000
+      ? de(vol(w) / 1000) + ' t'
+      : w.km
+        ? de(w.km, w.km < 10 ? 1 : 0) + ' km'
+        : `${Math.round(d ? (w.sec || 0) / 60 : w.est || 0)} Min.`,
+  dayC = x => {
+    const w = x.d[0] || x.p[0],
+      n = x.d.length + x.p.length;
+    return `<button class="dst ${x.k == today() ? 'now' : ''} ${x.d.length ? 'ok' : ''} ${x.sp ? '' : 'off'}" data-act="svo" data-v="${x.k}" aria-label="${nice(x.k)}${x.d.length ? ', geschafft' : x.p.length ? ', geplant: ' + esc(x.p[0].title) : ', frei'}">${x.sp ? pImg(x.sp, x.d[0]?.id || x.k) : ''}<b>${WD[wd(x.k)]}</b>${x.d.length ? `<i>${ic('ok')}</i>` : n > 1 ? `<i class="n">${n}</i>` : ''}<small>${w ? wKurz(w, x.d.length) : 'frei'}</small></button>`;
+  };
 let svT,
   svI = 0;
 const svDays = () => weekD().map(dayS);
@@ -57,9 +67,9 @@ const svX = () => {
   $('sv').innerHTML = '';
   document.body.style.overflow = '';
 };
-// ---------- Foto-Marke aus einem eigenen Training
-const wPost = w =>
-  `<article class="wp"><div class="wpi" data-dbl>${pImg(fSp(w), w.id, '', 1)}<div class="wph">${av(me())}<div><b>${esc(S.nick || 'Du')}</b><span>${esc(sportOf(w))}, ${w.date == today() ? 'heute' : nice(w.date)}</span></div></div><div class="wpt"><b class="big">${wVal(w)}</b><span>${esc(w.title)}${w.sec ? `, ${Math.round(w.sec / 60)} Min.` : ''}${w.hr ? `, Puls ${w.hr}` : ''}</span>${prs(w).length ? '<span class="chip leo"><b>Neuer PR</b></span>' : ''}</div></div><div class="wpa"><button data-act="result" data-id="${w.id}">${ic('stat')}Auswertung</button><button data-act="tbild" data-id="${w.id}">${ic('send')}Teilen</button></div></article>`;
+// Eigenes Training als Bild: antippen zeigt die Auswertung
+const wZu = w =>
+  `<div class="zk"><button data-act="result" data-id="${w.id}">${pImg(fSp(w), w.id)}<b class="big">${wVal(w)}</b><span>${esc(w.title)}</span><small>${w.date == today() ? 'heute' : nice(w.date)}</small>${prs(w).length ? '<i class="chip leo"><b>Neuer PR</b></i>' : ''}</button><button class="ico gl" data-act="tbild" data-id="${w.id}" aria-label="${esc(w.title)} als Bild teilen">${ic('send')}</button></div>`;
 const TILES = [
   ['essen', 'food', 'Essen'],
   ['uebungen', 'gym', 'Übungen'],
@@ -71,70 +81,61 @@ const TILES = [
   ['technik', 'tech', 'Technik-Check'],
   ['kaufen', 'bag', 'Ausrüstung'],
 ];
-const tileH = (x = []) =>
-  `<div class="tiles">${[...TILES, ...x].map(t => `<button ${t[0].startsWith('c:') ? `data-act="com" data-v="${t[0].slice(2)}"` : t[0].startsWith('s:') ? `data-sh="${t[0].slice(2)}"` : `data-go="${t[0]}"`}>${ic(t[1])}${t[2]}</button>`).join('')}</div>`;
+const tileH = (x = [], ohne = []) =>
+  `<div class="tiles">${[...TILES, ...x]
+    .filter(t => !ohne.includes(t[0]))
+    .map(
+      t =>
+        `<button ${t[0].startsWith('c:') ? `data-act="com" data-v="${t[0].slice(2)}"` : t[0].startsWith('s:') ? `data-sh="${t[0].slice(2)}"` : `data-go="${t[0]}"`}>${ic(t[1])}${t[2]}</button>`,
+    )
+    .join('')}</div>`;
 const upB = () => {
   const un = unread();
   return `${KT?.web ? KT.knopf() : ''}<button class="ico gl" style="position:relative" data-act="inbox" aria-label="Nachrichten, ${un} neu">${ic('bell')}${un ? `<span class="cnt">${un}</span>` : ''}</button>`;
 };
+// Startseite aus festen Plätzen: Hier steht die Reihenfolge, spätere Dateien hängen ihre Teile mit hPlatz ein.
+// Was eine Fläche hat, will etwas von dir (Frage oder Knopf), alles andere liegt direkt auf dem Grund
+const hPlatz = (h, n, x) => (x ? h.replace(`<!--${n}-->`, () => `${x}<!--${n}-->`) : h),
+  hZeile = (i, t, u, a, c = '') =>
+    `<button class="hz ${c}" ${a}>${i}<span><b>${t}</b>${u ? `<small>${u}</small>` : ''}</span>${ic('next')}</button>`,
+  nxZ = s =>
+    `<button class="nz ${cls(s)}" data-sh="ses" data-k="${s.orig}" data-d="${s.date}"><b>${WD[wd(s.date)]}<small>${dt(s.date).getDate()}.</small></b><span><b>${esc(s.title)}</b><small>${s.time && planned(s.date).length > 1 ? esc(s.time) + ' Uhr, ' : ''}${meta(
+      s,
+    )
+      .map(m => (typeof m[0] == 'string' ? m[0] : m.join(' ')))
+      .join(', ')}</small></span>${ic('next')}</button>`;
 V.home = () => {
   const pl = planned(today()),
     done = W.filter(w => w.date == today()),
     nx = upcoming(4).filter(s => s.date != today()),
-    st = storyBy(),
+    st = Object.keys(storyBy()),
     gs = gsort(),
     fp = feedP()
       .filter(p => !p.priv)
-      .slice(0, 4),
-    my = [...W].reverse().slice(0, 3),
-    tip = advise()[0],
-    first = pl[0] || null,
-    spH = done.length ? fSp(done.at(-1)) : S.sports[0] || 'Laufen';
-  return `<div class="hero0">${first ? heroes(pl) : `<section class="hero rest">${gr(spH, done.at(-1)?.id || 'ruhe')}<div class="hd"><span></span></div><div class="sp"></div><b>Heute</b><h2>${done.length ? 'Geschafft' : S.start ? 'Ruhetag' : 'Los gehts'}</h2><p>${done.length ? done.map(w => esc(w.title)).join(', ') : S.start ? (nx[0] ? `Weiter geht es ${nice(nx[0].date)} mit ${esc(nx[0].title)}.` : 'Für die nächsten Tage ist nichts geplant.') : 'Wähle Ziele und Zeiten, dann steht hier jeden Tag, was dran ist.'}</p>${done.length ? `<button class="go" data-act="result" data-id="${done.at(-1).id}">Auswertung<i>${ic('next')}</i></button>` : `<button class="go" data-${S.start ? 'sh="add"' : 'go="onb"'}>${S.start ? 'Trotzdem eintragen' : 'Einrichten'}<i>${ic('next')}</i></button>`}</section>`}<div class="hbar"><div class="wm">${mark()}</div>${upB()}</div></div>
- <div class="dsts"><button class="dst add0" data-sh="neu">${ic('plus')}<b>Neu</b></button>${Object.keys(st)
-   .map(
-     u =>
-       `<button class="dst usr" data-act="story" data-id="${esc(u)}">${av(u, 'width:100%;height:100%;border-radius:0;font-size:46px')}<b>${esc(u == me() ? 'Du' : who(u).split(' ')[0])}</b></button>`,
-   )
-   .join('')}${svDays().map(dayC).join('')}</div>
- ${mode == 'local' && !kLive.an ? '<div class="note"><b>Nur auf diesem Gerät</b><p>Melde dich in Claude an und öffne die Seite neu, damit deine Daten überall gespeichert sind.</p></div>' : ''}${careHome()}${fitHome()}
- ${
-   pl.length && S.feel?.d != today()
-     ? `<div><b class="lbl">Wie fühlst du dich?</b><div class="seg">${[
-         ['frisch', 'Frisch'],
-         ['okay', 'Okay'],
-         ['müde', 'Müde'],
-         ['schmerz', 'Schmerzen'],
-         ['krank', 'Krank'],
-       ]
-         .map(
-           f =>
-             `<button ${f[0] == 'schmerz' ? 'data-go="koerper"' : f[0] == 'krank' ? 'data-go="krank"' : `data-act="feel" data-v="${f[0]}"`}>${f[1]}</button>`,
-         )
-         .join('')}</div></div>`
-     : ''
- }
- <button class="fyb" data-act="com" data-v="fyp">${
-   vids().length
-     ? vids()
-         .slice(0, 3)
-         .map(p => `<video src="${url(p.m)}" muted playsinline preload="metadata"></video>`)
-         .join('')
-     : ['boxen', 'start', 'kraft'].map(n => fImg(n)).join('')
- }<span><b>Clips</b>${vids().length ? 'Videos aus der Community' : 'Poste das erste Video'}</span></button>
- ${my.map(wPost).join('')}${fp.map(post).join('')}
- <section class="gls"><div class="hd"><h2>${gs.length ? 'Deine Ziele' : 'Noch kein Ziel'}</h2><button class="txt" data-sh="goal">Hinzufügen</button></div>${
-   gs.length
-     ? lanes(gs) +
-       `<div>${gs
-         .slice(0, ext.gall ? 99 : 3)
-         .map(lane)
-         .join(
-           '',
-         )}${gs.length > 3 && !ext.gall ? `<button class="txt" data-act="gall">Alle ${gs.length} Ziele zeigen</button>` : ''}</div>`
-     : '<p class="mut">Ein Gewicht, eine Strecke, eine Gewohnheit. So viele du willst.</p>'
- }${tip ? `<p class="mut">${esc(tip[0])}. ${esc(tip[1])}</p>` : ''}</section>
- ${nx.length ? `<section class="card"><div class="hd"><h2>Als Nächstes</h2><button class="txt" data-go="plan">Kalender</button></div><div>${nx.slice(0, 3).map(sesRow).join('')}</div></section>` : ''}${tileH()}`;
+      .slice(0, 2),
+    my = [...W].reverse().slice(0, 5),
+    tip = gs.length ? advise()[0] : null,
+    spH = done.length ? fSp(done.at(-1)) : S.sports[0] || 'Laufen',
+    t0 = done.length ? 'Geschafft' : S.start ? 'Ruhetag' : 'Los gehts',
+    v = vids()[0];
+  return `<div class="hero0">${pl.length ? heroes(pl) : `<section class="hero rest">${gr(spH, done.at(-1)?.id || 'ruhe')}<div class="sp"></div><b>Heute</b><h2 style="--e:${bE(t0)}">${t0}</h2><p>${done.length ? done.map(w => esc(w.title)).join(', ') : S.start ? (nx[0] ? `Weiter geht es ${nice(nx[0].date)} mit ${esc(nx[0].title)}.` : 'Für die nächsten Tage ist nichts geplant.') : 'Wähle Ziele und Zeiten, dann steht hier jeden Tag, was dran ist.'}</p>${done.length ? `<button class="go" data-act="result" data-id="${done.at(-1).id}">Auswertung<i>${ic('next')}</i></button>` : `<button class="go" data-${S.start ? 'sh="add"' : 'go="onb"'}>${S.start ? 'Trotzdem eintragen' : 'Einrichten'}<i>${ic('next')}</i></button>`}</section>`}<div class="hbar"><div class="wm">${mark()}</div>${upB()}</div></div><div class="dsts" role="group" aria-label="Deine Woche">${svDays().map(dayC).join('')}</div>${
+    st.length
+      ? `<div class="sto"><button data-sh="neu"><span class="av">${ic('plus')}</span>Neu</button>${st.map(u => `<button data-act="story" data-id="${esc(u)}">${av(u)}${esc(u == me() ? 'Du' : who(u).split(' ')[0])}</button>`).join('')}</div>`
+      : ''
+  }<section class="hb heut"><!--form--><div class="paar"><button class="gpsb" data-sh="gps">${ic('ziel')}<span>Strecke aufzeichnen</span></button><!--extra--></div></section><section class="hb frag">${careHome()}${fitHome()}<!--frage-->${mode == 'local' && !kLive.an ? '<div class="note"><b>Nur auf diesem Gerät</b><p>Melde dich in Claude an und öffne die Seite neu, damit deine Daten überall gespeichert sind.</p></div>' : ''}</section><section class="gls"><div class="hd"><h2>${gs.length ? 'Deine Ziele' : 'Worauf arbeitest du hin?'}</h2>${gs.length ? '<button class="txt" data-sh="goal">Hinzufügen</button>' : ''}</div>${
+    gs.length
+      ? `<div class="zwr">${gs
+          .slice(0, 8)
+          .map(g => zwK(g, 'h'))
+          .join(
+            '',
+          )}</div>${gs.length > 8 ? `<button class="txt" data-go="ich">Alle ${gs.length} Ziele zeigen</button>` : ''}${tip ? `<details class="tipp"><summary>Tipp: ${esc(tip[0])}</summary><p>${esc(tip[1])}</p></details>` : ''}`
+      : `<button class="zl0" data-sh="goal">${fImg('start')}<b>Setz dein erstes Ziel</b><span>Ein Gewicht, eine Strecke, eine Gewohnheit. So viele du willst.</span><i>${ic('plus')}</i></button>`
+  }</section><section class="hb nxt">${nx.length ? `<div class="hd"><h2>Als Nächstes</h2><button class="txt" data-go="plan">Kalender</button></div><div>${nx.slice(0, 3).map(nxZ).join('')}</div>` : ''}<!--neues--></section><!--jahr-->${
+    my.length
+      ? `<section class="hb zul"><div class="hd"><h2>Zuletzt</h2><button class="txt" data-go="statistik">Statistik</button></div><div class="zks">${my.map(wZu).join('')}</div></section>`
+      : ''
+  }<div class="bunt"><button class="fyb" data-act="com" data-v="fyp">${v ? `<video src="${url(v.m)}" muted playsinline preload="metadata"></video>` : fImg('boxen')}<span><b>Clips</b>${v ? 'Videos aus der Community' : 'Poste das erste Video'}</span></button><!--bunt--></div>${fp.map(post).join('')}<!--app-->${tileH([['plaetze', 'goal', 'Sportarten']], ['tagesform', 'c:karte'])}`;
 };
 // ---------- Profil
 const covN = () => S.cover || pick(S.sports[0] || 'Laufen') || 'bahn';
@@ -189,12 +190,12 @@ V.ich = () => {
    t == 'raster'
      ? l.length
        ? `<div class="ras">${l
-           .slice(0, ext.rasn || 30)
+           .slice(0, ext.rasn || 12)
            .map(
              w =>
                `<button data-act="result" data-id="${w.id}" aria-label="${esc(w.title)}, ${nice(w.date)}">${pImg(fSp(w), w.id)}<b>${wVal(w)}</b>${prs(w).length ? '<i></i>' : ''}</button>`,
            )
-           .join('')}</div>${l.length > (ext.rasn || 30) ? '<button data-act="rasm">Mehr zeigen</button>' : ''}`
+           .join('')}</div>${l.length > (ext.rasn || 12) ? '<button data-act="rasm">Mehr zeigen</button>' : ''}`
        : `<div class="ras">${(S.sports.length ? S.sports : ['Laufen', 'Krafttraining', 'Schwimmen'])
            .slice(0, 6)
            .map(s => `<button data-act="platz" data-v="${esc(s)}">${pImg(s)}<b>${esc(s)}</b></button>`)
@@ -361,7 +362,7 @@ Object.assign(A, {
     scrollTo(0, 0);
   },
   rasm() {
-    ext.rasn = (ext.rasn || 30) + 30;
+    ext.rasn = (ext.rasn || 12) + 30;
     same();
   },
   rclk(b) {

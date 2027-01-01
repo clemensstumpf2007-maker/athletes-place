@@ -4,13 +4,13 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from ap import AP,frei
 PORT=frei();D=AP+'server/';DB=f'ap_{PORT}';M=f'/tmp/medien_{PORT}'
 def sql(q,db=None,ok=True):
-    r=subprocess.run(['psql','-h','/tmp','-p','5544','-U','postgres','-d',db or DB,'-qAtX','-v','ON_ERROR_STOP=1'],input=q,capture_output=True,text=True)
+    r=subprocess.run(['psql','-h','/tmp','-p','5544','-U','postgres','-d',db or DB,'-qAtX','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose'],input=q,capture_output=True,text=True)
     if ok and r.returncode:raise Exception(r.stderr.strip())
     return r.stdout.strip() if ok else r
 def neu():
     subprocess.run(['rm','-rf',M]);os.makedirs(M)
     sql(f"drop database if exists {DB} with (force)",'postgres');sql(f"create database {DB}",'postgres')
-    sql(open(D+'test_umgebung.sql').read());sql('begin;'+open(D+'schema.sql').read()+';commit;')
+    sql(open(D+'test_umgebung.sql').read());sql('begin;'+open(D+os.environ.get('SCHEMA','schema.sql')).read()+';commit;')
     global T;T={}
     for l in sql("select p.proname||'|'||coalesce(array_to_string(p.proargnames,','),'')||'|'||coalesce(array_to_string(array(select format_type(x,null) from unnest(p.proargtypes) x),','),'') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'").split('\n'):
         a,b,c=l.split('|');T[a]=dict(zip(b.split(','),c.split(','))) if b else {}
@@ -57,7 +57,7 @@ class H(BaseHTTPRequestHandler):
                 if not u or n.split('/')[0]!=u:return s.raus(403,{'message':'new row violates row-level security policy'})
                 os.makedirs(M+'/'+u,exist_ok=True);open(M+'/'+n,'wb').write(b);return s.raus(200,{'Key':n})
         except Exception as e:
-            m=re.sub(r'^.*?ERROR:\s+','',str(e).split('\n')[0]);return s.raus(400,{'message':m,'code':'28000' if 'melde' in m or 'gesperrt' in m else 'P0001'})
+            m=re.search(r'ERROR:\s+(\w{5}): (.*)',str(e));return s.raus(400,{'message':m[2] if m else str(e),'code':m[1] if m else 'XX000'})
         s.raus(404,{})
     def do_DELETE(s):
         for n in json.loads(s.leib() or b'{}').get('prefixes',[]):

@@ -1679,7 +1679,9 @@ if (KT) {
     },
     mtun(b) {
       KT.tu('meldung_tun', { mid: +b.dataset.id, tun: b.dataset.v })
-        .then(() => {
+        .then(l => {
+          // Die Datei zum gelöschten Beitrag muss die App selbst aus dem Speicher nehmen
+          if (Array.isArray(l) && l.length) KT.weg(...l).catch(() => {});
           A.melda();
           KT.stand();
         })

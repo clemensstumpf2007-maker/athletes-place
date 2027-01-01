@@ -3,7 +3,7 @@ const Welten = (() => {
   const S1 = 360,
     WH = '#f3f3ee',
     BL = '#0a0b0b',
-    GO = '#ffd23c',
+    GO = '#ecece6',
     PI = Math.PI,
     cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
     mix = (a, b, t) => a + (b - a) * t,
@@ -174,8 +174,14 @@ const Welten = (() => {
         const p = o.p,
           H = (a, b) => `rgb(${a.map((v, i) => Math.round(mix(v, b[i], p)))})`,
           g = c.createLinearGradient(0, 0, 0, S1);
-        g.addColorStop(0, H([6, 8, 16], RR));
-        g.addColorStop(1, H([18, 22, 34], [255, 190, 120]));
+        g.addColorStop(0, H([10, 11, 11], RR));
+        g.addColorStop(
+          1,
+          H(
+            [30, 34, 34],
+            RR.map(v => mix(v, 255, 0.45)),
+          ),
+        );
         c.fillStyle = g;
         c.fillRect(0, 0, S1, S1);
         const [x, y] = pos(p),
@@ -205,7 +211,7 @@ const Welten = (() => {
         c.fill();
         c.globalAlpha = 1;
         c.fillStyle = H(
-          [26, 30, 44],
+          [34, 38, 38],
           RR.map(v => v * 0.74),
         );
         c.beginPath();
@@ -264,7 +270,7 @@ const Welten = (() => {
         } else glut(c, x + 4, y - 20, 46, GO, 0.35 * (1 - p));
         lauf(c, x, y - 5, 0.5, o.mv > 0.0006 ? o.t * 11 : 0.7);
         c.restore();
-        c.strokeStyle = '#dfe6f5';
+        c.strokeStyle = '#dfe3e0';
         c.lineWidth = 1.3;
         const s = 1 - p;
         for (const q of sn) {
@@ -365,8 +371,8 @@ const Welten = (() => {
           p.x += p.u * o.dt;
           p.y += p.v * o.dt;
           c.fillStyle = o.fin >= 0 && p.i % 3 ? GO : p.i % 4 ? WH : R;
-          const w = an ? 2.5 : 1.5;
-          c.globalAlpha = an ? 0.95 : 0.45;
+          const w = an ? 3.3 : 1.4;
+          c.globalAlpha = an ? 1 : 0.32;
           c.fillRect(p.x, p.y, w, w);
         }
         c.globalAlpha = 1;
@@ -486,31 +492,6 @@ openS = (k, d) => {
   const r = opn2(k, d);
   Welten.init();
   return r;
-};
-// Startseite: Ziele als Welten zum Wischen
-const ho6 = V.home;
-V.home = () => {
-  const h = ho6(),
-    gs = gsort();
-  if (!gs.length) return h;
-  const t = lanes(gs);
-  return h
-    .replace(
-      t,
-      `<div class="zwr">${gs
-        .slice(0, 8)
-        .map(g => zwK(g, 'h'))
-        .join('')}</div>`,
-    )
-    .replace(
-      `<div>${gs
-        .slice(0, ext.gall ? 99 : 3)
-        .map(lane)
-        .join(
-          '',
-        )}${gs.length > 3 && !ext.gall ? `<button class="txt" data-act="gall">Alle ${gs.length} Ziele zeigen</button>` : ''}</div>`,
-      gs.length > 8 ? `<button class="txt" data-go="ich">Alle ${gs.length} Ziele zeigen</button>` : '',
-    );
 };
 // Ziel ansehen: große Szene, Antippen spielt sie noch einmal
 const gvi0 = SH.gview;

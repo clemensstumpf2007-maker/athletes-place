@@ -53,38 +53,6 @@ function stadP(x, y, w, h, t) {
   d -= c;
   return [a + d, y + h];
 }
-function lanes(gs) {
-  const n = Math.min(8, Math.max(3, gs.length)),
-    pt = n > 5 ? 10 : n > 4 ? 12 : n > 3 ? 14 : 16,
-    sw = pt - 3,
-    W0 = 360,
-    H0 = 244,
-    inn = H0 - 16 - 2 * n * pt,
-    fs = Math.min(60, inn * 0.5),
-    o = [];
-  for (let i = 0; i < n; i++) {
-    const k = n - 1 - i,
-      x = 8 + k * pt,
-      y = 8 + k * pt,
-      w = W0 - 16 - 2 * k * pt,
-      h = H0 - 16 - 2 * k * pt,
-      g = gs[i],
-      d = stad(x, y, w, h),
-      p = g ? prog(g) : 0,
-      [px, py] = stadP(x, y, w, h, Math.min(0.999, p));
-    o.push(
-      `<path d="${d}" fill="none" stroke="${g ? '#262a2a' : '#191c1c'}" stroke-width="${sw}"/>${g && p > 0.004 ? `<path class="pr" d="${d}" pathLength="100" fill="none" stroke="${LC[i]}" stroke-width="${sw}" stroke-linecap="butt" stroke-dasharray="${p * 100} 100"/>` : ''}${g ? `<circle cx="${px}" cy="${py}" r="${sw / 2 + 2.5}" fill="${LC[i]}" stroke="#0a0b0b" stroke-width="3"/>` : ''}`,
-    );
-  }
-  const nx = S.goals
-      .filter(g => !['hab', 'mus'].includes(g.k) && g.date >= today())
-      .sort((a, b) => (a.date < b.date ? -1 : 1))[0],
-    lx = W0 - 8 - (H0 - 16) / 2,
-    num1 = nx ? String(diff(today(), nx.date)).replace(/^0$/, 'Heute') : '';
-  return `<svg class="track" viewBox="0 0 ${W0} ${H0}" role="img" aria-label="${gs.length} Ziele als Laufbahnen">${o.join('')}<path d="M${lx} ${H0 - 8 - n * pt + sw / 2 + 1}V${H0 - 4}" stroke="#ecece6" stroke-width="3"/>${nx ? `<text x="180" y="${H0 / 2 + fs * 0.28}" text-anchor="middle" font-size="${fs}">${num1}</text><text x="180" y="${H0 / 2 + fs * 0.28 + 19}" text-anchor="middle" font-size="14" style="font-family:Archivo,sans-serif;font-weight:700;fill:var(--mut)">${num1 == 'Heute' ? 'ist dein Tag' : num1 == '1' ? 'Tag bis zum Ziel' : 'Tage bis zum Ziel'}</text>` : `<text x="180" y="131" text-anchor="middle" font-size="24">Bahn frei</text>`}</svg>`;
-}
-const lane = (g, i) =>
-  `<button class="ln" data-sh="gview" data-id="${g.id}"><span class="no" style="background:${LC[i % 8]}">${i + 1}</span><span><b>${esc(gname(g))}</b><span class="mut">${esc(real(g))}</span></span><span class="pc">${Math.round(prog(g) * 100)}%</span></button>`;
 const tagL0 = k => dt(k).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 // Abgelaufene Ziele stehen hinten
 const gsort = () =>
@@ -160,8 +128,21 @@ const gnum = s =>
   s.km ? de(s.km) : s.type == 'gym' && s.ex?.[0]?.kg ? de(s.ex[0].kg) : s.ex?.length ? String(s.ex.length) : String(s.est);
 const slide = s =>
   `<div class="slide gl" data-k="${s.orig}" data-d="${s.date}"><span>Zum Start ziehen</span><i>${ic('next')}</i><input type="range" min="0" max="100" value="0" aria-label="${esc(s.title)} starten, nach rechts ziehen"></div>`;
+// Breite eines Titels in Anton, in Geviert, auf höchstens zwei Zeilen verteilt: So füllt er das Kopfbild von Rand zu Rand
+const bT = t =>
+    [...t.toUpperCase()].reduce(
+      (a, c) =>
+        a + (/[MW]/.test(c) ? 0.745 : /[I., :]/.test(c) ? 0.24 : /[1-]/.test(c) ? 0.33 : /[EFLTZ]/.test(c) ? 0.41 : 0.497),
+      0,
+    ),
+  bE = t => {
+    const w = t.trim().replace(/-/g, '- ').split(/\s+/);
+    let b = bT(t);
+    for (let i = 1; i < w.length; i++) b = Math.min(b, Math.max(bT(w.slice(0, i).join(' ')), bT(w.slice(i).join(' '))));
+    return Math.max(1, b * 1.01).toFixed(2);
+  };
 const hero = (s, i) =>
-    `<section class="hero ${cls(s)}" aria-label="${esc(s.title)}">${gr(fSp(s), gnum(s), '', i)}<div class="hd"><b>${s.date == today() ? 'Heute' : nice(s.date)}${s.time ? ', ' + esc(s.time) + ' Uhr' : ''}</b><button class="ico ghost wb" data-sh="bild" data-id="${esc(fSp(s))}" aria-label="Bild wechseln">${ic('cam')}</button><button class="ico ghost" data-sh="ses" data-k="${s.orig}" data-d="${s.date}" aria-label="Einzelheiten und Verschieben">${ic('set')}</button></div><div class="sp"></div><h2 class="${s.title.length > 11 ? 'l' : ''}" lang="de">${esc(s.title)}</h2>${s.text && !s.fix ? `<p>${esc(s.text)}</p>` : ''}${s.seg?.length > 1 ? art(s) : ''}<div class="k">${meta(
+    `<section class="hero ${cls(s)}" aria-label="${esc(s.title)}">${gr(fSp(s), gnum(s), '', i)}<div class="hd ho"><b>${s.date == today() ? 'Heute' : nice(s.date)}${s.time ? ', ' + esc(s.time) + ' Uhr' : ''}</b><button class="ico ghost wb" data-sh="bild" data-id="${esc(fSp(s))}" aria-label="Bild wechseln">${ic('cam')}</button><button class="ico ghost" data-sh="ses" data-k="${s.orig}" data-d="${s.date}" aria-label="Einzelheiten und Verschieben">${ic('set')}</button></div><div class="sp"></div><h2 style="--e:${bE(s.title)}" lang="de">${esc(s.title)}</h2>${s.text && !s.fix ? `<p>${esc(s.text)}</p>` : ''}${s.seg?.length > 1 ? art(s) : ''}<div class="k">${meta(
       s,
     )
       .map(m => `<div><b>${m[0]}</b><span>${m[1]}</span></div>`)
@@ -232,48 +213,73 @@ document.addEventListener('pointerout', e => {
 });
 
 // ---------- Muskelkarte (vorn und hinten)
-const el = (m, x, y, a, b, r = 0) => [m, `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${r} ${x} ${y})"/>`],
-  pa = (m, d) => [m, `<path d="${d}"/>`],
+const pa = (m, d) => [m, `<path d="${d}"/>`],
   mir = s =>
     s.flatMap(([m, h]) => [
       [m, h],
       [m, `<g transform="matrix(-1 0 0 1 100 0)">${h}</g>`],
     ]);
-const FRONT = [
-    ...mir([
-      pa('br', 'M49 44C40 41 31 44 29 52C31 62 42 64 49 60Z'),
-      el('sh', 24.5, 48, 7.5, 8.5, 18),
-      el('bi', 21, 68, 5.2, 12, 8),
-      el('', 16, 94, 4.3, 14, 8),
-      pa('ru', 'M49 63H40C38 72 38 84 41 98L49 104Z'),
-      pa('qu', 'M48 110C40 104 32 108 31 122C30 138 34 154 40 158C47 156 49 136 48 110Z'),
-      el('wa', 38.5, 184, 5.5, 17, 2),
-      el('', 37, 211, 5, 4),
-    ]),
-  ],
-  BACK = [
-    ...mir([
-      pa('rü', 'M49 34C42 37 34 40 31 46C31 62 37 80 49 92Z'),
-      el('sh', 24.5, 48, 7.5, 8.5, 18),
-      el('tr', 20.5, 68, 5.4, 12.5, 8),
-      el('', 16, 94, 4.3, 14, 8),
-      pa('rü', 'M49 94L41 84C40 92 40 98 42 102L49 104Z'),
-      el('gl', 39.5, 115, 10, 11),
-      pa('ha', 'M48 128C41 126 33 126 32 132C32 146 35 158 40 162C47 160 49 144 48 128Z'),
-      el('wa', 38, 183, 6.5, 16, 2),
-      el('', 37, 211, 5, 4),
-    ]),
-  ];
+// Umriss zuerst, dann die Muskeln darauf. Gelenke liegen dort, wo die Schmerzkarte (DOT in careui.js) sie erwartet
+const UMR = pa(
+    '',
+    'M50.1 4C43.5 4 40.6 9 41 15.500C41.300 21 44 26 46 28.500L45.500 34C42 38 35 39 29.500 41C22 43.500 18.500 49 18.300 56C18 63 15.500 69 14.500 76C13 84 10.500 91 10.500 99L10 107C8 111 7.500 117 9 121C10 124.500 13.500 125 15 121.500C16.500 117.500 16.500 112 16 108C18 102 21 94 22 86C22.500 80 25 74 27 66L29 60C30 68 32.500 76 33 84C33 92 31 99 30 107C28.500 118 28.500 130 30.500 142C31.500 150 33.500 155 33 162C31.500 170 31.500 178 33 187C34 194 34.500 200 34 205C31 209 29.500 212 31 214.500C34 216 40 216 42 213.500C42.500 209 41.500 205 41.800 200C42.500 192 45.500 182 45.300 172C45.200 166 44.500 163 44.800 158C46.500 146 49 132 49.500 114L50.100 112Z',
+  ),
+  SCHU = pa(
+    'sh',
+    'M31.500 42C25 42.500 20 47 19.300 54C19.200 58 20 61 21.500 62.500C24.500 58 28 55 29 51C29.600 47.500 30.400 44.500 32.500 42.800Z',
+  ),
+  FRONT = mir([
+    UMR,
+    SCHU,
+    pa('br', 'M49.300 45.500C44 43 37 42.500 32.500 45C30 48 29.500 54 31 58.500C35 63.500 43 64.500 49.300 61Z'),
+    pa('bi', 'M28.300 57C24 60 21 64 20 70C19.600 74 20.500 78 22.300 79C25 75 27.500 68 28.600 60.500Z'),
+    pa(
+      'ru',
+      'M49.300 63.800C46 65.500 43 65.800 40.500 65.300L40.300 73.500C43 74.500 46.500 74.500 49.300 73.800ZM49.300 75.300C46.500 76 43 76 40.400 75.200L40.800 83.500C43.500 84.600 46.500 84.600 49.300 84ZM49.300 85.600C46.500 86.200 43.500 86.200 41 85.400C41.500 94 45 103 49.300 108ZM38.800 65C35.500 65 32.800 63 31 61C32 68 34 75 34.300 82C34.300 89 33 95 32.300 100C35.500 102 39 104 42.500 104.500C40 98 39 90 39 82Z',
+    ),
+    pa(
+      'qu',
+      'M31.800 106C29.800 117 29.800 130 31.800 141C32.500 146 33.800 150 35 152C36.300 141 36.300 122 36 110ZM37.400 109.500C37.600 124 37.800 140 37.200 152C39 155 41 155 42 152C44 140 44.300 124 43 112ZM44.600 116C45.300 128 44.800 140 43.600 150C44 154 45.200 154 46 151C47.800 140 48.800 128 49 118Z',
+    ),
+    pa(
+      'wa',
+      'M34.300 166C32.800 173 33 182 34.600 190C36 192 37 188 37.200 182C37.400 175 36.600 169 34.300 166ZM44 165.500C41.500 171 40.500 180 41.200 188C43.500 184 44.800 174 44 165.500Z',
+    ),
+  ]),
+  BACK = mir([
+    UMR,
+    SCHU,
+    pa(
+      'rü',
+      'M49.300 31C47 36 41 39.500 34.500 41.500C38 45 42 50 44.500 56L49.300 72ZM33 43.500C31 47 30.300 51 30.800 56C35 60 40.500 60.500 43.800 59C42 52 38 47 33 43.500ZM30.800 58.500C32 68 34 76 36.500 83C40.500 86 45 90 49.300 95L49.300 76L44.600 61C40 62.300 34.500 61.500 30.800 58.500ZM49.300 97.500C45 92 41 88 37 85.500C37 92 38.500 98 42 101.500C44.500 101.500 47.500 102.500 49.300 104.500Z',
+    ),
+    pa(
+      'tr',
+      'M21.600 63.500C19 68 18 73 18 77C19.500 79.500 20.800 79 21.500 76C22.300 71 22.500 67 21.600 63.500ZM28.600 57C25.500 59 23.500 61 22.800 63C23.800 68 23.600 74 22.800 79C25.800 73 28.400 65 28.600 57Z',
+    ),
+    pa('gl', 'M49.300 106.500C45.500 102.500 39 102 34 105.500C30.500 110 30 118 32 124C37 128 44.500 128 49.300 122.500Z'),
+    pa(
+      'ha',
+      'M32.300 127.500C31 137 32.500 148 35.500 157C37.500 155 39 150 39.600 143C40 138 40 134 39.800 130C37 130 34.500 129 32.300 127.500ZM41.400 130C41.800 140 41.400 149 42.300 157.500C44.500 155 46.500 146 48 137C48.600 132 49 128 49 125.500C46.800 128.300 44.300 129.600 41.400 130Z',
+    ),
+    pa(
+      'wa',
+      'M38.600 163.500C34.500 164.500 32.800 171 33.200 178C33.600 183 35.200 187 37.400 188.500C38.800 181 39 172 38.600 163.500ZM40 163.500C44 164.500 45.300 170 44.800 177.500C44.200 183 42.600 187.500 39.200 189.500C40.600 181 40.500 172 40 163.500Z',
+    ),
+  ]);
+// Je mehr Sätze, desto kräftiger die Farbe
 function body(v) {
   const T = musT(),
-    f = m => {
-      if (!m) return '#232727';
-      const x = Math.min(1, (v[m] || 0) / T);
-      return x <= 0 ? '#2d3232' : `color-mix(in oklab,var(--red) ${Math.round(25 + x * 75)}%,#2d3232)`;
-    },
     fig = a =>
-      `<circle cx="50" cy="17" r="10" fill="#232727"/><rect x="45" y="25" width="10" height="12" rx="4" fill="#232727"/>${a.map(([m, h]) => `<g fill="${f(m)}">${h}</g>`).join('')}`;
-  return `<svg viewBox="0 0 220 222" style="width:100%;max-height:340px" role="img" aria-label="Sätze pro Muskel diese Woche"><g>${fig(FRONT)}</g><g transform="translate(120 0)">${fig(BACK)}</g></svg>`;
+      a
+        .map(([m, h]) => {
+          const x = m ? Math.min(1, (v[m] || 0) / T) : 0;
+          return m
+            ? `<g fill="#454c4c" stroke="#1d2121" stroke-width=".9">${h}</g>${x > 0 ? `<g fill="var(--red)" fill-opacity="${(0.3 + x * 0.7).toFixed(2)}">${h}</g>` : ''}`
+            : `<g fill="#1d2121">${h}</g>`;
+        })
+        .join('');
+  return `<svg class="figur" viewBox="0 0 210 220" role="img" aria-label="Sätze pro Muskel, vorn und hinten"><g>${fig(FRONT)}</g><g transform="translate(110 0)">${fig(BACK)}</g></svg>`;
 }
 
 // ---------- Diagramme
@@ -303,7 +309,7 @@ const loadCh = () => {
       }
       return (
         (o != '<g>' ? o : `<g><rect x="${i * s + 4}" y="164" width="${s - 8}" height="4" rx="2" fill="var(--soft)"/>`) +
-        `<text x="${i * s + s / 2}" y="188" text-anchor="middle" font-size="12.500" fill="${i == 9 ? 'var(--ink)' : 'var(--mut)'}">${i % 2 ? `${dt(x.m).getDate()}.${dt(x.m).getMonth() + 1}.` : ''}</text></g>`
+        `<text x="${i * s + s / 2}" y="188" text-anchor="middle" font-size="14.500" fill="${i == 9 ? 'var(--ink)' : 'var(--mut)'}">${i % 2 ? `${dt(x.m).getDate()}.${dt(x.m).getMonth() + 1}.` : ''}</text></g>`
       );
     })
     .join(
@@ -312,7 +318,7 @@ const loadCh = () => {
 };
 // Das Jahr als eine Stadionrunde: 53 Wochen, je heller, desto mehr Zeit
 function yearT() {
-  const y = dt(today()).getFullYear(),
+  const y = +Jahr.std(),
     j = y + '-01-01',
     m0 = mon(j),
     h = Array(53).fill(0);
@@ -322,11 +328,11 @@ function yearT() {
       if (i >= 0 && i < 53) h[i] += (w.sec || 0) / 3600;
     }
   const mx = Math.max(2, ...h),
-    nw = Math.floor(diff(m0, today()) / 7),
+    nw = Math.min(52, Math.floor(diff(m0, today()) / 7)),
     d = stad(20, 20, 320, 172),
     [x, yy] = stadP(20, 20, 320, 172, (nw + 0.5) / 53),
     su = h.reduce((a, b) => a + b, 0);
-  return `<svg class="track" viewBox="0 0 360 212" role="img" aria-label="${de(su, 0)} Stunden Sport in ${y}">${h.map((v, i) => `<path d="${d}" pathLength="53" fill="none" stroke="${v ? `color-mix(in oklab,var(--red) ${Math.round(30 + (v / mx) * 70)}%,#2d3232)` : i <= nw ? '#262a2a' : '#191c1c'}" stroke-width="${v ? 16 + (v / mx) * 16 : 12}" stroke-dasharray=".82 52.180" stroke-dashoffset="${-i}"/>`).join('')}<circle cx="${x}" cy="${yy}" r="8" fill="#ecece6" stroke="#0a0b0b" stroke-width="3"/><text x="180" y="108" text-anchor="middle" font-size="46">${de(su, 0)} Std.</text><text x="180" y="134" text-anchor="middle" font-size="16" style="font-family:Archivo,sans-serif;font-weight:700;fill:var(--mut)">Sport in ${y}</text></svg>`;
+  return `<svg class="track" viewBox="0 0 360 212" role="img" aria-label="${de(su, 0)} Stunden Sport in ${y}">${h.map((v, i) => `<path d="${d}" pathLength="53" fill="none" stroke="${v ? 'var(--red)' : i <= nw ? '#262a2a' : '#191c1c'}" stroke-opacity="${v ? (0.45 + (v / mx) * 0.55).toFixed(2) : 1}" stroke-width="${v ? 16 + (v / mx) * 16 : 12}" stroke-dasharray=".82 52.180" stroke-dashoffset="${-i}"/>`).join('')}<circle cx="${x}" cy="${yy}" r="8" fill="#ecece6" stroke="#0a0b0b" stroke-width="3"/><text x="180" y="108" text-anchor="middle" font-size="46">${de(su, 0)} Std.</text><text x="180" y="134" text-anchor="middle" font-size="16" style="font-family:Archivo,sans-serif;font-weight:700;fill:var(--mut)">Sport in ${y}</text></svg>`;
 }
 function traj(g) {
   const lift = g.k == 'lift',
@@ -339,13 +345,14 @@ function traj(g) {
     all = [s0, g.target, ...pts.map(p => p[1])],
     a = Math.min(...all),
     z = Math.max(...all),
-    X = k => 12 + 336 * Math.max(0, Math.min(1, diff(d0, k) / D)),
+    X = k => 10 + 280 * Math.max(0, Math.min(1, diff(d0, k) / D)),
     Y = v => {
       const t = (v - a) / (z - a || 1);
-      return 150 - (g.k == 'end' ? 1 - t : t) * 116;
+      return 126 - (g.k == 'end' ? 1 - t : t) * 92;
     },
-    n = X(today());
-  return `<svg viewBox="0 0 360 184" style="width:100%" role="img" aria-label="Verlauf ${esc(gname(g))}"><path d="M${X(d0)} ${Y(s0)}L${X(g.date)} ${Y(g.target)}" stroke="var(--mut)" stroke-width="2.500" stroke-dasharray="2 7" stroke-linecap="round"/><path d="M${n} 20V158" stroke="var(--line)" stroke-width="2"/>${pts.length > 1 ? `<path d="M${pts.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="var(--red)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` : ''}${pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(--red)"/>`).join('')}<circle cx="${X(g.date)}" cy="${Y(g.target)}" r="8" fill="#ffd23c"/><g font-size="13" font-weight="700" fill="var(--mut)"><text x="12" y="178">${fv(s0)}</text><text x="348" y="${Y(g.target) + (up || g.k == 'end' ? -14 : 24)}" text-anchor="end" fill="#ffd23c">${fv(g.target)}</text><text x="${Math.max(104, Math.min(330, n))}" y="178" text-anchor="middle">heute</text></g></svg>`;
+    n = X(today()),
+    yz = Y(g.target);
+  return `<svg class="kurs" viewBox="0 0 300 160" role="img" aria-label="Verlauf ${esc(gname(g))}"><path d="M${X(d0)} ${Y(s0)}L${X(g.date)} ${yz}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/><path d="M${n} 18V134" stroke="var(--line)" stroke-width="2"/>${pts.length > 1 ? `<path d="M${pts.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="var(--red)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` : ''}${pts.length ? `<circle cx="${X(pts.at(-1)[0])}" cy="${Y(pts.at(-1)[1])}" r="6" fill="var(--red)"/>` : ''}<circle cx="${X(g.date)}" cy="${yz}" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="3.500"/><text x="10" y="154">${fv(s0)}</text><text class="z" x="290" y="${yz < 28 || !(up || g.k == 'end') ? yz + 26 : yz - 14}" text-anchor="end">${fv(g.target)}</text><text x="${Math.max(96, Math.min(272, n))}" y="154" text-anchor="middle">heute</text></svg>`;
 }
 
 // ---------- Formularbausteine
@@ -585,88 +592,6 @@ const libList = () => {
   );
 };
 Object.assign(V, {
-  home() {
-    const pl = planned(today()),
-      done = W.filter(w => w.date == today()),
-      nx = upcoming(5).filter(s => s.date != today()),
-      st = storyBy(),
-      ib = inbox(),
-      un = unread(),
-      m = mon(today()),
-      tip = advise()[0],
-      gs = gsort(),
-      fp = feedP()
-        .filter(p => !p.priv)
-        .slice(0, 2),
-      ls = loadState();
-    return `<div class="top"><div class="wm">${mark()}</div><button class="ico" style="position:relative" data-act="inbox" aria-label="Nachrichten, ${un} neu">${ic('bell')}${un ? `<span class="av" style="position:absolute;top:-4px;right:-4px;width:24px;height:24px;font-size:14px;background:var(--red);color:var(--on)">${un}</span>` : ''}</button></div>
- <div class="seg" style="gap:14px;padding-block:3px"><button class="txt" style="flex-direction:column;background:none;gap:6px;color:var(--ink)" data-sh="compose" data-id="story"><span class="av" style="width:62px;height:62px;background:var(--soft)">${ic('plus')}</span>Zwischenzeit</button>${Object.entries(
-   st,
- )
-   .map(
-     ([u]) =>
-       `<button class="txt" style="flex-direction:column;background:none;gap:6px;color:var(--ink)" data-act="story" data-id="${esc(u)}"><span style="padding:4px;border-radius:50%;background:var(--foil)">${av(u, 'width:54px;height:54px;font-size:24px')}</span>${esc(u == me() ? 'Du' : who(u).split(' ')[0])}</button>`,
-   )
-   .join('')}</div>
- ${careHome()}${fitHome()}${mode == 'local' ? '<div class="note"><b>Nur auf diesem Gerät</b><p>Melde dich in Claude an und öffne die Seite neu, damit deine Daten überall gespeichert sind.</p></div>' : ''}
- ${heroes(pl)}${!pl.length ? `<section class="hero rest">${gr(done.length ? sportOf(done.at(-1)) : S.sports[0] || 'Laufen', done.length ? '1' : '')}<b>Heute</b><div class="sp"></div><h2>${done.length ? 'Geschafft' : S.start ? 'Ruhetag' : 'Kein Plan'}</h2><p>${done.length ? done.map(w => esc(w.title)).join(', ') : S.start ? (nx[0] ? `Weiter geht es ${nice(nx[0].date)} mit ${esc(nx[0].title)}.` : 'Für die nächsten Tage ist nichts geplant.') : 'Wähle Ziele und Zeiten, dann steht hier jeden Tag, was dran ist.'}</p>${done.length ? `<button class="go" data-act="result" data-id="${done.at(-1).id}">Auswertung<i>${ic('next')}</i></button>` : `<button class="go" data-${S.start ? 'sh="add"' : 'go="onb"'}>${S.start ? 'Trotzdem eintragen' : 'Einrichten'}<i>${ic('next')}</i></button>`}</section>` : ''}
- ${
-   pl.length && S.feel?.d != today()
-     ? `<section class="card"><h2>Wie fühlst du dich?</h2><div class="g2" style="gap:8px">${[
-         ['frisch', 'Frisch'],
-         ['okay', 'Okay'],
-         ['müde', 'Müde'],
-         ['schmerz', 'Schmerzen'],
-         ['krank', 'Krank'],
-       ]
-         .map(
-           f =>
-             `<button ${f[0] == 'krank' ? 'class="f2"' : ''} ${f[0] == 'schmerz' ? 'data-go="koerper"' : f[0] == 'krank' ? 'data-go="krank"' : `data-act="feel" data-v="${f[0]}"`}>${f[1]}</button>`,
-         )
-         .join('')}</div></section>`
-     : ''
- }
- ${S.feel?.d == today() && ['schmerz', 'krank'].includes(S.feel.v) ? `<div class="note"><b>${S.feel.v == 'krank' ? 'Heute ist Pause dran' : 'Trainiere nicht in den Schmerz hinein'}</b><p>${S.feel.v == 'krank' ? 'Mit Fieber oder Infekt gehört Sport nicht auf den Plan. Verschiebe die Einheit und steig leicht wieder ein, wenn du ein bis zwei Tage beschwerdefrei bist.' : 'Schau, was du anpassen kannst und wann du es abklären solltest.'}</p><div class="row">${S.feel.v == 'krank' ? pl.map(s => `<button data-act="skip" data-k="${s.orig}">${esc(s.title)} auslassen</button>`).join('') : '<button data-go="koerper">Hinweise ansehen</button>'}</div></div>` : ''}
- <section class="bandr bone"><div class="hd"><h2>Startliste der Woche</h2><button class="txt" data-go="plan">Kalender</button></div><div class="wk">${Array.from(
-   { length: 7 },
-   (_, i) => {
-     const k = add(m, i);
-     return `<button class="${k == today() ? 'now' : ''}" data-act="calday" data-k="${k}" aria-label="${nice(k)}">${WD[i]}<b>${dt(k).getDate()}</b><span class="dots">${W.filter(
-       w => w.date == k,
-     )
-       .map(() => '<i class="ok"></i>')
-       .join('')}${planned(k)
-       .map(s => `<i class="${cls(s)}"></i>`)
-       .join('')}</span></button>`;
-   },
- ).join('')}</div>${nx.length ? `<div>${nx.slice(0, 3).map(sesRow).join('')}</div>` : ''}</section>
- <div><h1>${S.nick ? `<span class="tat">${esc(S.nick)}</span><br>` : ''}${gs.length > 1 ? gs.length + ' Ziele, eine Bahn' : gs.length ? 'deine Bahn' : 'Bahn frei'}</h1></div>${lanes(gs)}${
-   gs.length
-     ? `<div>${gs
-         .slice(0, ext.gall ? 99 : 3)
-         .map(lane)
-         .join(
-           '',
-         )}${gs.length > 3 && !ext.gall ? `<button class="txt" data-act="gall">Alle ${gs.length} Ziele zeigen</button>` : ''}</div>`
-     : '<button class="p" data-sh="goal">Erstes Ziel setzen</button>'
- }
- ${tip ? `<div class="note"><b>${esc(tip[0])}</b><p>${esc(tip[1])}</p><div class="row"><button data-go="plaene">Plan ansehen</button></div></div>` : ''}
- ${W.length ? `<section class="card"><div class="hd"><h2>Belastung</h2><button class="txt" data-go="statistik">Statistik</button></div>${loadCh()}<p>${ls.t}</p></section>` : ''}
- <section class="card"><div class="hd"><h2>Nachrichten</h2>${ib.length ? '<button class="txt" data-act="inbox">Alle</button>' : ''}</div>${ib.length ? `<div>${ib.slice(0, 3).map(inRow).join('')}</div>` : '<p class="mut">Hier landen Kommentare, PRs von Freunden und Neues aus deinen Gruppen.</p>'}</section>
- <div class="hd"><h2>Aus der Community</h2><button class="txt" data-go="community">Alles ansehen</button></div>${fp.length ? fp.map(post).join('') : `<section class="card"><p>Noch keine Marken. Teile dein erstes Training oder tritt einer Gruppe bei.</p><div class="row"><button class="p" data-sh="compose">Marke erstellen</button><button data-act="com" data-v="gruppen">Gruppen</button></div></section>`}
- <div class="hd"><h2>Deine Plätze</h2><button class="txt" data-go="plaetze">Alle Sportarten</button></div><div class="gal">${(S.sports.length ? S.sports : ['Laufen', 'Krafttraining', 'Basketball', 'Schwimmen', 'Klettern']).map(placeB).join('')}</div>
- <div class="tiles">${[
-   ['essen', 'food', 'Essen'],
-   ['technik', 'tech', 'Technik'],
-   ['koerper', 'body', 'Schmerz und Stärkung'],
-   ['uebungen', 'gym', 'Übungen'],
-   ['daten', 'heart', 'Fitnessdaten'],
-   ['krank', 'bell', 'Krank'],
-   ['kaufen', 'bag', 'Ausrüstung'],
- ]
-   .map(t => `<button data-go="${t[0]}">${ic(t[1])}${t[2]}</button>`)
-   .join('')}</div>`;
-  },
   plan() {
     const [y, m] = ext.month.split('-').map(Number),
       f = key(new Date(y, m - 1, 1)),
@@ -814,24 +739,40 @@ Object.assign(V, {
       gt = S.goals.filter(g => ['lift', 'bw', 'own'].includes(g.k) || (g.k == 'end' && g.target)),
       ls = loadState(),
       rgn = S.goals.find(g => g.k == 'end' && g.sport == 'run' && g.start);
+    if (!W.length)
+      return (
+        bk('Statistik', 'ich') +
+        `<section class="leer0">${fImg('bahn')}<h2>Noch keine Zahlen</h2><p>Nach dem ersten Training siehst du hier Umfang, Belastung, Muskeln und Bestwerte.</p><button class="p" data-sh="add">Training eintragen</button><button data-go="daten">Daten übernehmen</button></section>`
+      );
     return (
       bk('Statistik', 'ich') +
-      `${yearT()}<section class="card"><h2>Belastung</h2>${loadCh()}<p>${ls.t}</p><p class="mut">Minuten mal Anstrengung, gestapelt pro Woche.</p></section>
- ${gt.length ? `<h2>Auf Kurs?</h2><div class="snap">${gt.map(g => `<section class="card"><b>${esc(gname(g))}</b>${traj(g)}<p class="mut">${esc(real(g))}</p></section>`).join('')}</div>` : ''}
- <section class="card"><h2>Muskeln der letzten 7 Tage</h2>${body(mv)}<div class="g2" style="gap:6px 16px">${Object.entries(MU)
-   .map(([k, n]) => `<span class="hd" style="font-size:15px"><span>${n}</span><b>${de(mv[k])}</b></span>`)
-   .join('')}</div><p class="mut">Sätze pro Muskel. Volle Farbe ab ${musT()} Sätzen.</p></section>
- ${seg('range', [
-   ['woche', 'Woche'],
-   ['monat', '6 Wochen'],
-   ['jahr', 'Jahr'],
-   ['alles', '5 Jahre'],
- ])}<section class="card"><div class="nums">${Object.keys(M)
-   .map(k => stat(de(tot(k), k == 'km' ? 1 : 0), M[k][0]))
-   .join('')}</div>${seg(
-   'met',
-   Object.entries(M).map(([k, v]) => [k, v[0]]),
- )}<svg class="ch" id="bars" role="img" aria-label="Balkendiagramm ${M[ext.met][0]}"></svg><button data-act="shstat">Mit Freunden teilen</button></section>
+      `${yearT()}${hZeile(`<i>${ic('jahr')}</i>`, 'Dein Jahr', 'Fitness, Trainingstage und Rückblick', 'data-go="jahr"', 'solo')}<section class="card zeit">${seg(
+        'range',
+        [
+          ['woche', 'Woche'],
+          ['monat', '6 Wochen'],
+          ['jahr', 'Jahr'],
+          ['alles', '5 Jahre'],
+        ],
+      )}<div class="zt">${Object.keys(M)
+        .map(
+          k =>
+            `<button data-act="set" data-n="met" data-v="${k}" aria-pressed="${ext.met == k}"><b class="big">${k == 'vol' && tot(k) >= 1000 ? de(tot(k) / 1000, 1) + ' t' : de(tot(k), k == 'km' && tot(k) < 1000 ? 1 : 0)}</b><span>${k == 'vol' ? 'Bewegt' : M[k][0]}</span></button>`,
+        )
+        .join(
+          '',
+        )}</div><svg class="ch" id="bars" role="img" aria-label="Balkendiagramm ${M[ext.met][0]}"></svg><button class="txt" data-act="shstat">Mit Freunden teilen</button></section>
+ <section class="card"><h2>Belastung</h2>${loadCh()}<p>${ls.t}</p></section>
+ ${gt.length ? `<section class="kurse"><h2>Auf Kurs?</h2><div class="snap">${gt.map(g => `<section class="card"><b>${esc(gname(g))}</b>${traj(g)}<p class="mut">${esc(real(g))}</p></section>`).join('')}</div></section>` : ''}
+ <section class="card"><div class="hd"><h2>Muskeln</h2><span class="mut">letzte 7 Tage</span></div>${body(mv)}<div class="mus">${Object.entries(
+   MU,
+ )
+   .sort((a, b) => mv[b[0]] - mv[a[0]])
+   .map(
+     ([k, n]) =>
+       `<div><span>${n}</span><div class="pb"><i style="width:${Math.min(100, (mv[k] / musT()) * 100)}%"></i></div><b>${de(mv[k])}</b></div>`,
+   )
+   .join('')}</div><p class="mut">Sätze pro Muskel, voll ab ${musT()}.</p></section>
  ${
    Object.keys(sp).length
      ? `<section class="card"><h2>Deine Sportarten</h2>${Object.entries(sp)
@@ -845,37 +786,32 @@ Object.assign(V, {
  }
  ${
    rn
-     ? `<section class="card"><h2>Was du heute laufen könntest</h2><div>${Object.values(DIST)
-         .map(
-           ([n, d]) =>
-             `<div class="it"><div><b>${n}</b></div><b class="big" style="font-size:24px">${hms(curEnd({ sport: 'run', km: d, start: rgn ? riegel(rgn.start, rgn.km, d) : 0 }))}</b></div>`,
-         )
+     ? `<section class="card"><h2>Was du heute laufen könntest</h2><div class="nums">${Object.values(DIST)
+         .map(([n, d]) => stat(hms(curEnd({ sport: 'run', km: d, start: rgn ? riegel(rgn.start, rgn.km, d) : 0 })), n))
          .join(
            '',
          )}</div><p class="mut">Hochgerechnet aus deinen Läufen. Lange Strecken brauchen zusätzlich Ausdauertraining.</p></section>`
      : ''
  }
- <section class="card"><h2>Kraftverlauf</h2>${
+ ${
    has.length
-     ? sel(
+     ? `<section class="card"><h2>Kraftverlauf</h2>${sel(
          'Übung',
          's-lift',
          has.map(k => [k, EX[k]]),
          ext.lift,
          'data-x="lift"',
-       )
+       )}${ext.line.length > 1 ? '<svg class="ch" id="line" role="img" aria-label="Verlauf des geschätzten Maximums"></svg><p class="mut">Geschätztes Maximum für eine Wiederholung (Epley-Formel).</p>' : '<p class="mut">Ab zwei Einträgen mit derselben Übung erscheint hier die Kurve.</p>'}</section>`
      : ''
- }${ext.line.length > 1 ? '<svg class="ch" id="line" role="img" aria-label="Verlauf des geschätzten Maximums"></svg><p class="mut">Geschätztes Maximum für eine Wiederholung (Epley-Formel).</p>' : '<p class="mut">Ab zwei Einträgen mit derselben Übung erscheint hier die Kurve.</p>'}</section>
- <section class="card"><h2>Alle Trainings</h2><div>${
-   [...W]
-     .reverse()
-     .slice(0, ext.more || 12)
-     .map(
-       w =>
-         `<div class="it"><span class="chip ${cls({ ...w, sp: spKey(w) })}">${nice(w.date).slice(4)}</span><div><b>${esc(w.title)}</b><span class="mut">${w.km ? de(w.km, 1) + ' km' : w.ex?.length ? de(vol(w), 0) + ' kg bewegt' : w.sec ? Math.round(w.sec / 60) + ' Min.' : ''}</span></div><button class="ico" data-act="result" data-id="${w.id}" aria-label="Auswertung">${ic('next')}</button></div>`,
-     )
-     .join('') || '<p class="mut">Noch nichts eingetragen.</p>'
- }</div>${W.length > (ext.more || 12) ? '<button data-act="more">Mehr anzeigen</button>' : ''}</section>`
+ }
+ <section class="card alle"><h2>Alle Trainings</h2><div>${[...W]
+   .reverse()
+   .slice(0, ext.more || 6)
+   .map(
+     w =>
+       `<button class="nz ${cls({ ...w, sp: spKey(w) })}" data-act="result" data-id="${w.id}"><b>${WD[wd(w.date)]}<small>${nice(w.date).slice(4)}</small></b><span><b>${esc(w.title)}</b><small>${w.km ? de(w.km, 1) + ' km' : w.ex?.length ? de(vol(w), 0) + ' kg bewegt' : w.sec ? Math.round(w.sec / 60) + ' Min.' : ''}</small></span>${ic('next')}</button>`,
+   )
+   .join('')}</div>${W.length > (ext.more || 6) ? '<button data-act="more">Mehr anzeigen</button>' : ''}</section>`
     );
   },
   onb() {
@@ -1360,6 +1296,9 @@ function countdown(f, s) {
   st();
   cdT = setInterval(st, 650);
 }
+// Ein laufendes Training ist immer zu sehen. Die Erinnerung an heute kommt nur beim Zurückrollen und nur dort, wo das Training sonst nicht steht
+let capY = 0,
+  capR = false;
 const capU = () => {
   const c = $('cap');
   if (!c) return;
@@ -1372,7 +1311,7 @@ const capU = () => {
       t = (L.ex || []).reduce((a, e) => a + e.sets.length, 0);
     live = true;
     h = `<b>${r > 0 ? 'Pause ' + hms(r) : L.t0 ? hms((Date.now() - L.t0) / 1e3) : 'Offen'}</b><span>${esc(L.title || sportOf(L))}${t ? `, ${n} von ${t} Sätzen` : ''}</span>`;
-  } else if (!L && !['onb', 'editor', 'zeiten', 'platz'].includes(view) && !(view == 'home' && scrollY < innerHeight * 1.4)) {
+  } else if (!L && capR && scrollY > 300 && ['ich', 'statistik', 'community', 'essen', 'uebungen'].includes(view)) {
     const s = pauseT() ? null : planned(today())[0];
     if (s) {
       const [a, b] = (s.time || '').split(':').map(Number),
@@ -1400,6 +1339,10 @@ addEventListener(
     if (sf) return;
     sf = requestAnimationFrame(() => {
       sf = 0;
+      if (Math.abs(scrollY - capY) > 12) {
+        capR = scrollY < capY;
+        capY = scrollY;
+      }
       capU();
       if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
       document.querySelectorAll('.hero>.gr').forEach(g => {
@@ -1564,10 +1507,6 @@ Object.assign(A, {
     } else o[i] = zTag(frei(S[k][b.dataset.v]));
     S[k] = o;
     bump();
-    same();
-  },
-  gall() {
-    ext.gall = 1;
     same();
   },
   allsp() {

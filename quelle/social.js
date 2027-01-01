@@ -115,7 +115,7 @@ V.ich = () => {
   return (
     h.slice(0, a).replace('class="cov"', 'class="cov k"') +
     `</div><div class="idr">${lv ? `<button class="pfp live" data-act="story" data-id="${esc(u)}" aria-label="Deine Zwischenzeit ansehen">${av(u)}</button>` : `<label class="pfp gin" for="g-pic">${av(u)}<i>${ic('cam')}</i><span class="vh">Profilbild aus der Galerie wählen</span><input id="g-pic" type="file" accept="image/*"></label>`}<div class="pst"><div><b>${m.length}</b>Marken</div><button class="txt" style="display:block;text-align:left;padding:0;color:inherit;font-weight:500;font-size:14px" data-sh="leute" data-id="fans"><b>${fans(u).length}</b>Fans</button><button class="txt" style="display:block;text-align:left;padding:0;color:inherit;font-weight:500;font-size:14px" data-sh="leute" data-id="folg"><b>${S.follow.length}</b>Folgst du</button></div></div>
- <div class="nm"><h1>${esc(S.nick || 'Dein Name')}</h1>${S.bio ? `<p>${esc(S.bio)}</p>` : '<button class="txt" style="justify-self:start;padding:0" data-go="profil">Schreib etwas über dich</button>'}<p class="mut">${esc(S.sports.slice(0, 4).join(', '))}${S.region.lk ? '. ' + esc(S.region.lk) : ''}</p><p class="mut">${W.length} Einheiten, ${streak()} ${streak() == 1 ? 'Woche' : 'Wochen'} in Folge, Index ${score().t}</p></div>
+ <div class="nm"><h1 style="--e:${bE(S.nick || 'Dein Name')}">${esc(S.nick || 'Dein Name')}</h1>${S.bio ? `<p>${esc(S.bio)}</p>` : '<button class="txt" style="justify-self:start;padding:0" data-go="profil">Schreib etwas über dich</button>'}<p class="mut">${esc(S.sports.slice(0, 4).join(', '))}${S.region.lk ? '. ' + esc(S.region.lk) : ''}</p></div><div class="nums n3 gross">${stat(de(W.length, 0), W.length == 1 ? 'Einheit' : 'Einheiten')}${stat(streak(), streak() == 1 ? 'Woche in Folge' : 'Wochen in Folge')}${stat(score().t, 'Index')}</div>
  <div class="g2"><button class="p" data-sh="neu">${ic('plus')}Was von dir</button><button data-go="profil">Bearbeiten</button></div>
  ` +
     h.slice(b, c).replace('<div class="hls">', '<div class="hls">' + vit(u, 1)) +
@@ -132,7 +132,7 @@ V.ich = () => {
       .join('')}</div>${
       t == 'marken'
         ? `<div class="ras"><button class="nw" data-sh="compose" aria-label="Marke setzen">${ic('plus')}</button>${m
-            .slice(0, ext.rasn || 30)
+            .slice(0, ext.rasn || 12)
             .map(tile)
             .join('')}</div>${m.length ? '' : '<p class="mut">Setz deine erste Marke: ein Bild, ein Video oder ein Satz.</p>'}`
         : ''

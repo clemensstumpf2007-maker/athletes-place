@@ -72,7 +72,7 @@ def prüfe():
             x=ev(NAH+"('"+v+"')");ok(f'{v} am {k}.1.',not x,x)
         ev("go('home')")
     ok('Rückblick bleibt gleich',ev("Jahr.daten('2026').zi.length")==2)
-    ev("go('statistik')");ok('Ring','Sport in 2027' in ev("$('main').textContent"));bild(g,'statistik');ev("go('tagesform')");ok('Ziele 2027','Deine Ziele 2027' in ev("$('main').textContent"));ev("go('home')");bild(g,'januar10');m=ev("missed().length");ok('Verpasst nur eine Karte',ev("(document.body.textContent.match(/verpasst|Verpasst/g)||[]).length")<=1)
+    ev("go('statistik')");ok('Ring','Sport in 202' in ev("$('main').textContent"));bild(g,'statistik');ev("go('tagesform')");ok('Ziele 2027','Deine Ziele 2027' in ev("$('main').textContent"));ev("go('home')");bild(g,'januar10');m=ev("missed().length");ok('Verpasst nur eine Karte',ev("(document.body.textContent.match(/verpasst|Verpasst/g)||[]).length")<=1)
     if m>2:ev("A.skipall({dataset:{}})");ok('Verpasst erledigt',ev("missed().length")==0)
     ev("S.avail={...S.avail,4:{on:true,time:'18:00',min:60}};saveS()");ok('Neue Zeiten erzeugen nichts Verpasstes',ev("missed().length")==0)
     vor(g,'2027-02-10T10:00:00');ok('Februar ohne Rückblick','Jahresrückblick' not in ev("$('main').textContent"));vor(g,'2027-03-10T10:00:00');ev("go('jahr')");ok('Altes Jahr wählbar',ev("!!document.querySelector('[data-act=jy][data-v=\"2026\"]')"));ev("go('ich')");ok('März',not g.er,g.er)

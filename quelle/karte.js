@@ -1504,9 +1504,10 @@ const ho3 = V.home;
 V.home = () => {
   const n = orte().length,
     o = orte().filter(x => offen(x)?.[0]).length;
-  return ho3().replace(
-    '<section class="gls">',
-    `<button class="kt" data-act="com" data-v="karte"><img src="m/sw11.webp" alt="" loading="lazy"><i>${ic('ziel')}</i><i>${ic('ziel')}</i><i>${ic('ziel')}</i><span><b>Karte</b>${n} Sportorte, ${feier(today()) ? 'heute ist Feiertag' : o + ' jetzt offen'}</span></button><section class="gls">`,
+  return hPlatz(
+    ho3(),
+    'bunt',
+    `<button class="kt" data-act="com" data-v="karte"><img src="m/sw11.webp" alt="" loading="lazy"><i>${ic('ziel')}</i><i>${ic('ziel')}</i><i>${ic('ziel')}</i><span><b>Karte</b>${n} Sportorte, ${feier(today()) ? 'heute ist Feiertag' : o + ' jetzt offen'}</span></button>`,
   );
 };
 try {

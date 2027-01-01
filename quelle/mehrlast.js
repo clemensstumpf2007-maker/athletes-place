@@ -68,7 +68,7 @@ V.home = () => {
   const h = ho7(),
     w = W.filter(x => x.date == today() && !S.entA?.[x.id]).at(-1),
     c = w ? mlC(w) : '';
-  return c ? h.replace('<button class="fyb"', c + '<button class="fyb"') : h;
+  return hPlatz(h, 'frage', c);
 };
 const entK = () => Object.keys(S.ent || {}).filter(k => k.slice(0, 10) >= today()),
   pla1 = V.plan;
