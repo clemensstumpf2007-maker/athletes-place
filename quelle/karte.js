@@ -146,17 +146,20 @@ const offT = o => {
 };
 
 // ---------- Zeichnen
-const kDpr = () => Math.min(2, devicePixelRatio || 1);
+// Bis dreifach scharf. Kommt das Handy beim Bewegen nicht mit, reicht doppelt
+let kQual = 3;
+const kDpr = () => Math.min(kQual, devicePixelRatio || 1),
+  kSD = Math.max(2, Math.min(3, Math.ceil(devicePixelRatio || 1)));
 // Fertige Bildchen statt jedes Mal neu zeichnen
 let kRed = '#ff2e63';
 const kSp = new Map(),
   kSpr = (k, w, h, f) => {
     let c = kSp.get(k);
     if (!c) {
-      if (kSp.size > 900) kSp.clear();
-      c = mkC(w * 2, h * 2);
+      if (kSp.size > 400) for (const x of [...kSp.keys()].slice(0, 200)) kSp.delete(x);
+      c = mkC(w * kSD, h * kSD);
       const g = c.getContext('2d');
-      g.scale(2, 2);
+      g.scale(kSD, kSD);
       f(g);
       c.w = w;
       c.h = h;
@@ -201,6 +204,8 @@ const kMe0 = document.createElement('canvas').getContext('2d'),
     return Math.ceil(kMe0.measureText(t).width);
   },
   spText = t => {
+    const c0 = kSp.get('t' + t);
+    if (c0) return c0;
     const f = '600 13px Archivo,sans-serif',
       w = kTw(t, f) + 10;
     return kSpr('t' + t, w, 22, g => {
@@ -217,6 +222,8 @@ const kMe0 = document.createElement('canvas').getContext('2d'),
   };
 // Stadt oder Dorf zum Antippen: Name mit Zahl der Sportorte
 const spStadt = (n, z, gr) => {
+  const c0 = kSp.get('s' + n + z + gr + kRed);
+  if (c0) return c0;
   const f = `700 ${gr ? 15 : 13}px Archivo,sans-serif`,
     a = kTw(n, f),
     q = String(kZa(z)),
@@ -284,21 +291,69 @@ function kImg(n) {
   let i = kIm[n];
   if (!i) {
     i = kIm[n] = new Image();
-    i.onload = () => kDraw();
+    i.onload = () => kLive.neu();
     i.src = 'm/' + n + '.webp';
   }
   return i.complete && i.naturalWidth ? i : null;
 }
 let kO = null;
+// Umgerechnete Streckenpunkte, damit lange Strecken nicht bei jedem Bild neu gerechnet werden
+const kMk = new WeakMap(),
+  kMerk = p => {
+    let m = kMk.get(p);
+    if (!m || m.length > p.length) kMk.set(p, (m = []));
+    for (let i = m.length; i < p.length - 1; i += 2) m.push(kX(p[i + 1]), kY(p[i]));
+    return m;
+  };
 const KSs = [...KS].sort((a, b) => a[1] - b[1]);
+// Die große Karte wird mit Rand gezeichnet. Solange der reicht, schiebt das Handy nur das fertige Bild, erst danach entsteht ein neues
+const kRd = 110;
+let kR0 = null,
+  kSeh = true;
+const kCan = () => (trk.auf() ? $('tm') : $('km'));
+function kSchieb() {
+  const c = kCan(),
+    o = kR0;
+  if (!c || !o || o.c != c) return kDraw();
+  const q = kres(),
+    f = 2 ** (K.z - o.z),
+    x = (o.x - K.x) / q,
+    y = (K.y - o.y) / q,
+    rx = (kW / 2 + kRd) * f - kW / 2,
+    ry = (kH / 2 + kRd) * f - kH / 2;
+  if (f > (kLive.fahrt ? 2.3 : 1.5) || Math.abs(x) > rx || Math.abs(y) > ry) return kDraw();
+  c.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${f.toFixed(4)})`;
+  o.alt = 1;
+}
+const kFest = () => kR0?.alt && kDraw();
 function kDraw() {
-  const c = kO ? kO.c : trk.auf() ? $('tm') : $('km');
+  const c = kO ? kO.c : kCan();
   if (!c) return;
-  const kM_ = kO || (trk.auf() ? trk.km() : kM);
-  kW = c.clientWidth;
-  kH = c.clientHeight;
-  if (!kW || !kH) return;
-  const d = kDpr();
+  const kM_ = kO || (trk.auf() ? trk.km() : kM),
+    rd = kO ? 0 : kRd,
+    box = kO ? c : c.parentElement,
+    w0 = box.clientWidth,
+    h0 = box.clientHeight;
+  if (!w0 || !h0) return;
+  // Beim Zeichnen zählt der Rand zur Karte, danach gilt wieder der sichtbare Teil
+  kW = w0 + 2 * rd;
+  kH = h0 + 2 * rd;
+  kMal(c, kM_);
+  kW = w0;
+  kH = h0;
+  if (rd) {
+    for (const h of kHit)
+      if (h.a != null) {
+        h.a -= rd;
+        h.b -= rd;
+      }
+    kR0 = { ...K, c };
+    c.style.transform = '';
+  }
+}
+function kMal(c, kM_) {
+  // In der Bewegung reicht doppelte Schärfe, im Stand gibt es die volle
+  const d = kO || kRuhig() ? kDpr() : Math.min(2, kDpr());
   if (c.width != Math.round(kW * d) || c.height != Math.round(kH * d)) {
     c.width = Math.round(kW * d);
     c.height = Math.round(kH * d);
@@ -322,10 +377,18 @@ function kDraw() {
   kLive.tiles(g, x0, y1, r);
   if (!kO) kLive.ringe(g);
   const ln = (p, w, col) => {
+    const m = kMerk(p);
     g.beginPath();
+    let u = 0,
+      v = 0;
     for (let i = 0; i < p.length - 1; i += 2) {
-      const [a, b] = kPx(p[i], p[i + 1]);
+      const a = (m[i] - x0) / r,
+        b = (y1 - m[i + 1]) / r;
+      // Punkte, die auf demselben Fleck landen, braucht niemand
+      if (i && i < p.length - 2 && Math.abs(a - u) + Math.abs(b - v) < 1.5) continue;
       i ? g.lineTo(a, b) : g.moveTo(a, b);
+      u = a;
+      v = b;
     }
     g.lineWidth = w;
     g.strokeStyle = col;
@@ -391,8 +454,9 @@ function kDraw() {
       if (a < -30 || b < -30 || a > kW + 30 || b > kH + 40) continue;
       const one = q.l.length == 1,
         o = q.l[0],
-        on = one && kS == o.id,
-        c = one ? spArt(o.k, on ? 1 : 0) : spZahl(q.l.length);
+        on = one && kS == o.id;
+      tb.push([a - 15, b - 15, 30, 30]);
+      const c = one ? spArt(o.k, on ? 1 : 0) : spZahl(q.l.length);
       g.drawImage(c, a - c.w / 2, b - c.h / 2, c.w, c.h);
       kHit.push({ a, b, R: 22, l: q.l });
       if (one && K.z >= 12.4) T1.push([o, a, b]);
@@ -420,11 +484,26 @@ function kDraw() {
   const me1 = kM_?.me || kMe?.p;
   if (me1) {
     const [a, b] = kPx(...me1),
-      ac = kMe && !kM_?.me ? Math.min(400, kMe.a / Math.cos(me1[0] * rad) / r) : 0;
+      ac = Math.min(900, ((kM_?.me ? kM_.ac : kMe.a) || 0) / Math.cos(me1[0] * rad) / r),
+      hd = kM_?.me ? kM_.hd : kMe.h;
     if (ac > 14) {
       g.beginPath();
       g.arc(a, b, ac, 0, 7);
       g.fillStyle = '#3d8bff26';
+      g.fill();
+      g.lineWidth = 1.5;
+      g.strokeStyle = '#3d8bff88';
+      g.stroke();
+    }
+    // Blickrichtung, sobald das Handy sie kennt
+    if (hd != null) {
+      const q = (hd - 90) * rad;
+      g.beginPath();
+      g.moveTo(a + Math.cos(q) * 22, b + Math.sin(q) * 22);
+      g.lineTo(a + Math.cos(q - 0.62) * 12, b + Math.sin(q - 0.62) * 12);
+      g.lineTo(a + Math.cos(q + 0.62) * 12, b + Math.sin(q + 0.62) * 12);
+      g.closePath();
+      g.fillStyle = '#3d8bff';
       g.fill();
     }
     g.beginPath();
@@ -450,18 +529,60 @@ const kLim = () => {
 };
 let kQ = 0;
 const kGo = () => {
-  kLim();
-  if (!kQ)
-    kQ = requestAnimationFrame(() => {
-      kQ = 0;
-      kDraw();
-    });
-  clearTimeout(kUpT);
-  kUpT = setTimeout(() => {
-    kLive.lade();
-    kListe();
-  }, 180);
-};
+    kLim();
+    if (!kQ)
+      kQ = requestAnimationFrame(t => {
+        kQ = 0;
+        if (!kRuhig() && kR0) {
+          // Ruckelt es beim Bewegen dauerhaft, genügt ein gröberes Bild
+          if (kTz && t - kTz > 50 && t - kTz < 400 && ++kTn > 12) kQual = 2;
+          kTz = t;
+          return kSchieb();
+        }
+        kTz = 0;
+        kDraw();
+      });
+    clearTimeout(kUpT);
+    kUpT = setTimeout(kSteh, 160);
+  },
+  kRuhig = () => !kP.size && !kWurf && !kLive.fahrt;
+let kTz = 0,
+  kTn = 0,
+  kWurf = 0,
+  kSpaet = 0;
+// Karte steht: scharf zeichnen, dann Orte und Liste nachholen
+function kSteh() {
+  kFest();
+  if (!kRuhig()) return;
+  kLive.lade();
+  clearTimeout(kLiT);
+  kLiT = setTimeout(kListe, 140);
+}
+let kLiT = 0;
+// Schwung nach dem Loslassen
+function kSchwung(vx, vy) {
+  cancelAnimationFrame(kAn);
+  let t0 = performance.now();
+  kWurf = 1;
+  const f = t => {
+    const d = Math.min(50, Math.max(0, t - t0)),
+      e = Math.exp(-d / 325);
+    t0 = t;
+    K.x -= vx * 325 * (1 - e) * kres();
+    K.y += vy * 325 * (1 - e) * kres();
+    vx *= e;
+    vy *= e;
+    kLim();
+    if (Math.hypot(vx, vy) < 0.03) {
+      kWurf = 0;
+      return kGo();
+    }
+    kSchieb();
+    kAn = requestAnimationFrame(f);
+  };
+  kAn = requestAnimationFrame(f);
+}
+
 function kZoom(f, px = kW / 2, py = kH / 2) {
   const r = kres(),
     z0 = K.z;
@@ -490,7 +611,7 @@ function kFly(x, y, z, ms = 320) {
     K.y = a.y + (y - a.y) * m;
     K.z = Math.log2(156543.034 / rn);
     if (u < 1) {
-      kDraw();
+      kSchieb();
       kAn = requestAnimationFrame(f);
     } else kGo();
   };
@@ -527,6 +648,7 @@ function kFit(p) {
   kLim();
 }
 function kTap(px, py) {
+  kFest();
   if (trk.auf()) return;
   if (kM?.k == 'zeichnen') {
     kM.pts.push(...kGeo(px, py).map(v => +v.toFixed(5)));
@@ -581,12 +703,18 @@ function kInit(id = 'km') {
     t0 = 0,
     lt = 0,
     pd = 0;
+  let bx = null,
+    sp = [];
   const xy = e => {
-    const r = c.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
+    bx ??= c.parentElement.getBoundingClientRect();
+    return [e.clientX - bx.left, e.clientY - bx.top];
   };
+  c.style.cssText = `position:absolute;left:-${kRd}px;top:-${kRd}px;width:calc(100% + ${2 * kRd}px);height:calc(100% + ${2 * kRd}px);max-width:none`;
   c.addEventListener('pointerdown', e => {
+    bx = null;
+    sp = [];
     cancelAnimationFrame(kAn);
+    kWurf = 0;
     kLive.fahrt = false;
     kWeg = 1;
     try {
@@ -613,6 +741,8 @@ function kInit(id = 'km') {
         K.y += (n[1] - o[1]) * kres();
         if (kM?.k == 'gps') kM.frei = 1;
         trk.frei();
+        sp.push([e.timeStamp, n[0], n[1]]);
+        if (sp.length > 12) sp.shift();
         kGo();
       }
       kP.set(e.pointerId, n);
@@ -633,7 +763,23 @@ function kInit(id = 'km') {
     const o = kP.get(e.pointerId);
     if (!o) return;
     kP.delete(e.pointerId);
-    if (e.type != 'pointerup' || kP.size) return;
+    if (kP.size) return;
+    if (kSpaet) setTimeout(() => kSpaet && !kP.size && ((kSpaet = 0), same()), 0);
+    if (e.type != 'pointerup') return kGo();
+    // Nur wer beim Loslassen noch zieht, gibt der Karte Schwung
+    const z0 = sp.at(-1),
+      a0 = sp.find(z => z0[0] - z[0] < 90);
+    if (mv > 12 && mv < 99999 && a0 && z0[0] - a0[0] > 12 && e.timeStamp - z0[0] < 70) {
+      const q = z0[0] - a0[0],
+        x = (z0[1] - a0[1]) / q,
+        y = (z0[2] - a0[2]) / q,
+        v = Math.hypot(x, y);
+      if (v > 0.15 && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+        const m = Math.min(1, 3.5 / v);
+        return kSchwung(x * m, y * m);
+      }
+    }
+    kGo();
     if (mv < 8 && Date.now() - t0 < 600) {
       if (Date.now() - lt < 280 && kM?.k != 'zeichnen') {
         lt = 0;
@@ -650,6 +796,7 @@ function kInit(id = 'km') {
     'wheel',
     e => {
       e.preventDefault();
+      bx = null;
       kZoom(-e.deltaY / 300, ...xy(e));
     },
     { passive: false },
@@ -667,16 +814,42 @@ function kInit(id = 'km') {
   kDraw();
 }
 addEventListener('resize', () => kDraw());
+// Ist die Karte aus dem Bild gescrollt, ruht sie
+const kIo = new IntersectionObserver(l => {
+  kSeh = l.at(-1).isIntersecting;
+  if (kSeh && $('km')) kDraw();
+});
+// Kommen während des Ziehens neue Daten, baut sich die Seite erst nach dem Loslassen neu auf. Die Karte selbst bleibt dabei stehen
+const kRen0 = render;
+render = () => {
+  const a = $('km');
+  if (a && kP.size && view == 'community' && ext.com == 'karte') {
+    kSpaet = 1;
+    return;
+  }
+  kRen0();
+};
 document.fonts?.ready?.then(() => {
   kSp.clear();
   kDraw();
 });
 const draw1 = draw;
+let kAlt = null;
 draw = () => {
+  const n = $('km');
+  if (n && kP.size) return;
   oM = null;
+  if (n && n != kAlt) {
+    if (kAlt) n.replaceWith(kAlt);
+    else kAlt = n;
+    kIo.disconnect();
+    kIo.observe($('km').parentElement);
+    kSeh = true;
+  }
   draw1();
   kRed = getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#ff2e63';
   kInit();
+  if (n) kDraw();
   kBar();
   kListe();
   if ($('km')) {
@@ -705,13 +878,18 @@ function kOrt() {
     p => {
       const c = p.coords,
         neu = !kMe || kMe.alt;
-      kNo = 0;
-      kMe = { p: [c.latitude, c.longitude], a: c.accuracy || 0 };
+      // Auf mehr als einen Kilometer genau heißt: das Handy gibt nur die Gegend weiter
+      kNo = c.accuracy > 1200 ? 3 : 0;
+      kMe = {
+        p: [c.latitude, c.longitude],
+        a: c.accuracy || 0,
+        h: c.heading >= 0 && c.heading != null && c.speed > 0.6 ? c.heading : kKomp,
+      };
       LS(
         'ap-wo',
         kMe.p.map(v => +v.toFixed(3)),
       );
-      $('kno')?.remove();
+      kNoB();
       if (!$('km')) {
         navigator.geolocation.clearWatch(kWid);
         kWid = null;
@@ -727,14 +905,22 @@ function kOrt() {
         navigator.geolocation.clearWatch(kWid);
         kWid = null;
         kNo = 1;
+        kFrag().then(z => {
+          // Nur weggetippt: dann darf die App noch einmal fragen
+          if (kNo == 1 && z == 'prompt') kNo = 2;
+          kNoB();
+        });
+      } else if (!kMe || kMe.alt) {
+        kNo = 4;
         kNoB();
       }
     },
     { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 },
   );
+  if ('ondeviceorientationabsolute' in window) kKompass();
 }
 const kGoN = () => {
-    if (!kQ)
+    if (kSeh && !kQ)
       kQ = requestAnimationFrame(() => {
         kQ = 0;
         kDraw();
@@ -742,9 +928,69 @@ const kGoN = () => {
   },
   kNoB = () => {
     const e = $('kb');
-    if (kNo && e && !$('kno'))
-      e.insertAdjacentHTML('beforebegin', '<button id="kno" data-sh="gpsno">Standort ist aus. So geht er an</button>');
+    $('kno')?.remove();
+    if (kNo && e)
+      e.insertAdjacentHTML(
+        'beforebegin',
+        `<button id="kno" ${kNo == 2 || kNo == 4 ? 'data-act="kfrag"' : 'data-sh="gpsno"'}>${
+          [
+            '',
+            'Standort ist aus. So geht er an',
+            'Standort erlauben',
+            'Nur ungefährer Standort. Genauer machen',
+            'Kein Signal. Noch einmal suchen',
+          ][kNo]
+        }</button>`,
+      );
   };
+// Was das Handy zur Erlaubnis sagt. Ändert sie sich in den Einstellungen, geht es von allein weiter
+let kPerm = null;
+const kFrag = async () => {
+  try {
+    if (!kPerm) {
+      kPerm = await navigator.permissions.query({ name: 'geolocation' });
+      kPerm.onchange = () => {
+        if (kPerm.state != 'granted') return;
+        kNeuO();
+        if (sheet?.k == 'gpsno' && $('gp-r')) A.gpsan();
+      };
+    }
+    return kPerm.state;
+  } catch (e) {
+    return '';
+  }
+};
+function kNeuO() {
+  kNo = 0;
+  kNoB();
+  if (kWid != null) navigator.geolocation.clearWatch(kWid);
+  kWid = null;
+  trk.neuGps();
+  if ($('km')) {
+    kWeg = 0;
+    kMe = null;
+    kOrt();
+  }
+}
+// Kompass: auf Android ohne Frage, auf dem iPhone erst nach dem Tippen auf den Standort-Knopf
+let kKomp = null,
+  kKan = 0;
+function kKompass() {
+  if (kKan) return;
+  kKan = 1;
+  let t = 0;
+  const f = e => {
+    const h =
+      e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? (360 - e.alpha + (screen.orientation?.angle || 0)) % 360 : null);
+    if (h == null || Date.now() - t < 200 || !$('km')) return;
+    t = Date.now();
+    if (kKomp != null && Math.abs(((h - kKomp + 540) % 360) - 180) < 4) return;
+    kKomp = h;
+    if (kMe) kMe.h = h;
+    if (kRuhig()) kGoN();
+  };
+  addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', f);
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && kWid != null) {
     navigator.geolocation.clearWatch(kWid);
@@ -759,18 +1005,19 @@ function kListe() {
   const cx = kLo(K.x),
     cy = kLa(K.y),
     co = Math.cos(cy * rad),
-    l =
-      kF() == 'routen'
-        ? []
-        : kLive.an && kLive.grob()
-          ? []
-          : kList()
-              .map(o => [(o.la - cy) ** 2 + ((o.lo - cx) * co) ** 2, o])
-              .sort((a, b) => a[0] - b[0]),
+    l = kF() == 'routen' ? [] : kLive.an && kLive.grob() ? [] : kList().map(o => [(o.la - cy) ** 2 + ((o.lo - cx) * co) ** 2, o]),
     n = ext.kn || 8,
     r = kRou();
+  // Nur die nächsten nach vorn holen, tausende Orte ganz zu sortieren dauert zu lange
+  if (n < 60)
+    for (let i = 0; i < Math.min(n, l.length); i++) {
+      let b = i;
+      for (let j = i + 1; j < l.length; j++) if (l[j][0] < l[b][0]) b = j;
+      [l[i], l[b]] = [l[b], l[i]];
+    }
+  else l.sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < Math.min(n, l.length); i++) l[i][0] = kDist(l[i][1]);
-  e.innerHTML =
+  const hT =
     (l.length
       ? `<section class="card"><h2>In der Nähe der Kartenmitte</h2><div>${l
           .slice(0, n)
@@ -800,6 +1047,7 @@ function kListe() {
         ? `<section class="card"><h2>Noch ohne Punkt</h2>${g.map(([i, x]) => `<div class="it"><div><b>${esc(x.name)}</b><span class="mut">${esc(x.place)}</span>${stars(rate('gym:' + i))}</div>${x.by == me() ? `<button data-act="kset" data-id="${esc(i)}">Auf die Karte</button>` : `<button data-sh="rate" data-id="gym:${esc(i)}">Bewerten</button>`}</div>`).join('')}</section>`
         : '';
     })();
+  if (e.hT != hT) e.innerHTML = e.hT = hT;
 }
 const karteV = () => {
   const c = k => orte().filter(o => o.k == k).length;
@@ -954,41 +1202,54 @@ SH.gpsno = () =>
     : window.claude
       ? `<h2>Standort geht nur auf der Website</h2><p>Du hast die App gerade in Claude offen. Claude gibt Seiten keinen Standort, deshalb kommt auch keine Frage.</p><a class="kbt p" href="${SITE}" target="_blank" rel="noopener">Website öffnen</a><p class="mut">Öffne sie in ${APOS() ? 'Safari' : 'Chrome'}, nicht im Fenster von Claude. Dann über Teilen auf den Home-Bildschirm legen.</p>`
       : `<h2>Standort einschalten</h2><button class="p" data-act="gpsan">${ic('ziel')}Standort jetzt erlauben</button><p id="gp-r" role="status"></p><h3>Es kommt keine Frage?</h3>${
-          APOS()
+          APOS() && (navigator.standalone || matchMedia('(display-mode:standalone)').matches)
             ? schritt([
+                ['Ortungsdienste an', 'iPhone-Einstellungen, Datenschutz und Sicherheit, Ortungsdienste einschalten.'],
                 [
-                  'In Safari öffnen',
-                  'Aus Claude, Instagram oder WhatsApp heraus öffnet sich oft ein eigenes Fenster. Tippe dort auf das Kompass-Symbol oder kopiere die Adresse in Safari.',
-                ],
-                ['Ortungsdienste an', 'Einstellungen, Datenschutz und Sicherheit, Ortungsdienste einschalten.'],
-                [
-                  'Safari erlauben',
-                  'Gleiche Seite, weiter unten „Safari-Websites“: „Beim Verwenden der App“ wählen und „Genauer Standort“ einschalten.',
+                  'Safari-Websites erlauben',
+                  'Gleiche Seite, weiter unten „Safari-Websites“: „Beim Verwenden der App“ wählen und „Genauer Standort“ einschalten. Das gilt auch für die App auf dem Startbildschirm.',
                 ],
                 [
-                  'Für diese Seite erlauben',
-                  'In Safari auf das Symbol neben der Adresse tippen, dann Website-Einstellungen, Standort, Erlauben.',
+                  'App ganz schließen',
+                  'Wisch sie in der Übersicht nach oben weg und öffne sie neu. Dann fragt das iPhone noch einmal.',
                 ],
-                ['Seite neu laden', 'Danach oben auf den Knopf tippen.'],
               ])
-            : schritt([
-                [
-                  'In Chrome öffnen',
-                  'Aus anderen Apps heraus öffnet sich oft ein eigenes Fenster. Über die drei Punkte kommst du zu „In Chrome öffnen“.',
-                ],
-                ['Standort am Handy an', 'Schnelleinstellungen von oben herunterziehen und Standort einschalten.'],
-                [
-                  'Für diese Seite erlauben',
-                  'In Chrome auf das Symbol links neben der Adresse tippen, dann Berechtigungen, Standort, Zulassen.',
-                ],
-                [
-                  'Chrome erlauben',
-                  'Handy-Einstellungen, Apps, Chrome, Berechtigungen, Standort: zulassen und „Genauer Standort“ einschalten.',
-                ],
-                ['Seite neu laden', 'Danach oben auf den Knopf tippen.'],
-              ])
+            : APOS()
+              ? schritt([
+                  [
+                    'In Safari öffnen',
+                    'Aus Claude, Instagram oder WhatsApp heraus öffnet sich oft ein eigenes Fenster. Tippe dort auf das Kompass-Symbol oder kopiere die Adresse in Safari.',
+                  ],
+                  ['Ortungsdienste an', 'Einstellungen, Datenschutz und Sicherheit, Ortungsdienste einschalten.'],
+                  [
+                    'Safari erlauben',
+                    'Gleiche Seite, weiter unten „Safari-Websites“: „Beim Verwenden der App“ wählen und „Genauer Standort“ einschalten.',
+                  ],
+                  [
+                    'Für diese Seite erlauben',
+                    'In Safari auf das Symbol neben der Adresse tippen, dann Website-Einstellungen, Standort, Erlauben.',
+                  ],
+                  ['Seite neu laden', 'Danach oben auf den Knopf tippen.'],
+                ])
+              : schritt([
+                  [
+                    'In Chrome öffnen',
+                    'Aus anderen Apps heraus öffnet sich oft ein eigenes Fenster. Über die drei Punkte kommst du zu „In Chrome öffnen“.',
+                  ],
+                  ['Standort am Handy an', 'Schnelleinstellungen von oben herunterziehen und Standort einschalten.'],
+                  [
+                    'Für diese Seite erlauben',
+                    'In Chrome auf das Symbol links neben der Adresse tippen, dann Berechtigungen, Standort, Zulassen.',
+                  ],
+                  [
+                    'Chrome erlauben',
+                    'Handy-Einstellungen, Apps, Chrome, Berechtigungen, Standort: zulassen und „Genauer Standort“ einschalten.',
+                  ],
+                  ['Seite neu laden', 'Danach oben auf den Knopf tippen.'],
+                ])
         }`;
 A.natein = () => natEin();
+const KEINA = 'Es kommt keine Antwort. Meist ist das ein Fenster in einer anderen App. Geh die Schritte hier drunter durch.';
 A.gpsan = () => {
   const e = $('gp-r');
   if (!navigator.geolocation) {
@@ -996,18 +1257,27 @@ A.gpsan = () => {
     return;
   }
   e.textContent = 'Warte auf deine Erlaubnis …';
+  // Manche Fenster antworten nie. Dann sagt die App selbst, wie es weitergeht
+  const w = setTimeout(() => {
+    e.textContent = KEINA;
+  }, 15000);
   navigator.geolocation.getCurrentPosition(
     p => {
-      e.textContent = `Klappt. Dein Standort ist auf ${Math.round(p.coords.accuracy)} m genau.`;
-      kNo = 0;
-      $('kno')?.remove();
-      if ($('km')) {
-        kWeg = 0;
-        kMe = null;
-        kOrt();
+      clearTimeout(w);
+      if (p.coords.accuracy > 1200) {
+        e.textContent = `Erlaubt, aber nur auf ${de(p.coords.accuracy / 1e3, 0)} km genau. Schalte „Genauer Standort“ ein, die Schritte stehen hier drunter.`;
+        kNeuO();
+        return;
       }
+      e.textContent = `Klappt. Dein Standort ist auf ${Math.round(p.coords.accuracy)} m genau.`;
+      kNeuO();
     },
-    x => {
+    async x => {
+      clearTimeout(w);
+      if (x.code == 1 && (await kFrag()) == 'prompt') {
+        e.textContent = 'Du hast die Frage weggetippt. Tippe noch einmal auf den Knopf und wähle „Zulassen“.';
+        return;
+      }
       e.textContent =
         x.code == 1
           ? 'Der Standort ist für diese Seite gesperrt. Dein Handy fragt dann nicht mehr. Geh die Schritte hier drunter durch.'
@@ -1028,49 +1298,6 @@ const gpsSec = () => (kM?.k == 'gps' ? Math.round(((kM.pause || Date.now()) - kM
       s = gpsSec();
     return `${de(km, 2)} km, ${hms(s)}${km > 0.1 ? `, ${hms(s / km)}/km` : ''}${kM.pts.length ? '' : '. Warte auf GPS …'}`;
   };
-function gStart() {
-  const go1 = () => {
-    gW = navigator.geolocation.watchPosition(
-      p => {
-        if (kM?.k != 'gps') return;
-        const { latitude: la, longitude: lo, accuracy: ac } = p.coords;
-        kM.me = [la, lo];
-        if (!kM.frei) {
-          K.x = kX(lo);
-          K.y = kY(la);
-          if (K.z < 14.5) K.z = 15.5;
-        }
-        if (!kM.pause && ac <= 35) {
-          const n = kM.pts.length,
-            d = n ? dist({ a: kM.pts[n - 2] * rad, o: kM.pts[n - 1] * rad }, { a: la * rad, o: lo * rad }) * 1000 : 99;
-          if (d >= 6) {
-            kM.pts.push(+la.toFixed(6), +lo.toFixed(6));
-            kM.ts.push(Date.now() - kM.off);
-            LS('ap-gps', { ...kM, me: 0 });
-          }
-        }
-        kGo();
-      },
-      e => {
-        if (kM?.pts?.length) return say('Kein GPS-Signal. Die Aufzeichnung wartet.');
-        gEnd();
-        kM = null;
-        kBar();
-        kGo();
-        openS('gpsno');
-      },
-      { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
-    );
-    navigator.wakeLock
-      ?.request('screen')
-      .then(l => (gL = l))
-      .catch(() => {});
-  };
-  if (!navigator.geolocation) return setTimeout(() => openS('gpsno'), 80);
-  kM = { k: 'gps', pts: [], ts: [], t0: Date.now(), off: 0, pause: 0, ty: 'run' };
-  kBar();
-  go1();
-}
 const gEnd = () => {
   if (gW != null) navigator.geolocation.clearWatch(gW);
   gW = null;
@@ -1129,7 +1356,7 @@ Object.assign(A, {
     com0(b);
   },
   kz(b) {
-    kZoom(+b.dataset.n * 0.8);
+    kFly(K.x, K.y, Math.max(3.6, Math.min(17.5, Math.round(K.z + +b.dataset.n))), 240);
   },
   kmehr() {
     ext.kn = (ext.kn || 8) + 20;
@@ -1164,12 +1391,27 @@ Object.assign(A, {
   },
   kloc() {
     if (!navigator.geolocation || window.claude) return openS('gpsno');
+    if (
+      kMe &&
+      !kMe.alt &&
+      Math.hypot(kX(kMe.p[1]) - K.x, kY(kMe.p[0]) - K.y) < 6 * kres() &&
+      window.DeviceOrientationEvent?.requestPermission
+    )
+      window.DeviceOrientationEvent.requestPermission()
+        .then(z => z == 'granted' && kKompass())
+        .catch(() => {});
     if (kMe && !kMe.alt) return void kFly(kX(kMe.p[1]), kY(kMe.p[0]), Math.max(K.z, 14.5));
     kWeg = 0;
     kMe = null;
-    if (kNo) return openS('gpsno');
+    if (kNo == 1 || kNo == 3) return openS('gpsno');
+    kNo = 0;
+    kNoB();
     say('Standort wird gesucht …');
     kOrt();
+  },
+  kfrag() {
+    say('Standort wird gesucht …');
+    kNeuO();
   },
   kaus() {
     kM = null;

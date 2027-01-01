@@ -21,11 +21,30 @@ const kLive = (() => {
     akT = 0,
     q1 = 0;
   const kGo0 = () => {
+    // Neue Kacheln sammeln: während der Bewegung selten, sonst zügig
     if (!q1)
-      q1 = requestAnimationFrame(() => {
-        q1 = 0;
-        kDraw();
-      });
+      q1 = setTimeout(
+        () => {
+          q1 = 0;
+          if (document.hidden || (!trk.auf() && !kSeh)) return;
+          if (kP.size || kWurf || L_.fahrt) return kGo0();
+          requestAnimationFrame(() => kDraw());
+        },
+        kP.size || kWurf || L_.fahrt ? 140 : 110,
+      );
+  };
+  // Kacheln nacheinander abdunkeln, höchstens drei je Bild, sonst hakt es beim Nachladen
+  const roh = [];
+  let rq = 0;
+  const dunkel = () => {
+    rq = 0;
+    for (let n = 0; n < 3 && roh.length; n++) {
+      const [t, i] = roh.shift();
+      t.c = hell(i);
+      t.i = null;
+    }
+    if (roh.length) rq = requestAnimationFrame(dunkel);
+    kGo0();
   };
   function hell(i) {
     const c = mkC(256, 256),
@@ -47,7 +66,7 @@ const kLive = (() => {
     while (akT < 10 && want.length) {
       const [k, z, x, y] = want.shift();
       if (T.has(k)) continue;
-      const t = { c: null };
+      const t = { c: null, k };
       T.set(k, t);
       akT++;
       const i = new Image();
@@ -56,29 +75,50 @@ const kLive = (() => {
         akT--;
         pump();
       };
+      t.i = i;
+      laufend.add(t);
       i.onload = () => {
-        t.c = hell(i);
-        kGo0();
+        if (!laufend.delete(t)) return;
+        roh.push([t, i]);
+        if (!rq) rq = requestAnimationFrame(dunkel);
         e();
       };
       i.onerror = () => {
-        setTimeout(() => T.delete(k), 6000);
+        if (!laufend.delete(t)) return;
+        setTimeout(() => {
+          T.delete(k);
+          kGo0();
+        }, 6000);
         e();
       };
       i.src = `https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web_grau/default/WEBMERCATOR/${z}/${y}/${x}.png`;
     }
-    if (T.size > 420) {
-      let n = T.size - 360;
+    if (T.size > 220) {
+      let n = T.size - 180;
       for (const k of T.keys()) {
         if (n-- < 1) break;
         if (T.get(k).c) T.delete(k);
       }
     }
   }
+  // Was nicht mehr im Bild ist, wird abgebrochen und macht Platz für das, was man jetzt ansieht
+  const laufend = new Set();
+  function stopp(br) {
+    for (const t of laufend)
+      if (!br.has(t.k)) {
+        laufend.delete(t);
+        T.delete(t.k);
+        t.i.onload = t.i.onerror = null;
+        t.i.src = '';
+        t.i = null;
+        akT--;
+      }
+  }
   const W0 = 20037508.34;
   function tiles(g, x0, y1, r) {
     if (!an || K.z < 5.2) return;
-    const z = Math.max(5, Math.min(18, Math.round(K.z + 0.2))),
+    const z = Math.max(5, Math.min(18, Math.round(K.z + (devicePixelRatio > 2.4 ? 0.35 : 0.2)))),
+      br = new Set(),
       s = (2 * W0) / 2 ** z,
       a = Math.floor((x0 + W0) / s),
       b = Math.floor((x0 + kW * r + W0) / s),
@@ -91,7 +131,7 @@ const kLive = (() => {
     for (let y = c; y <= d; y++)
       for (let x = a; x <= b; x++) {
         const k = z + '/' + y + '/' + x,
-          t = T.get(k),
+          t = br.add(k) && T.get(k),
           X = (x * s - W0 - x0) / r,
           Y = (y1 - (W0 - y * s)) / r,
           B = s / r + 0.6;
@@ -116,11 +156,13 @@ const kLive = (() => {
             kx = x >> 3,
             ky = y >> 3,
             kk = v + '/' + ky + '/' + kx;
+          br.add(kk);
           if (!T.has(kk) && !G.some(w => w[0] == kk)) G.push([kk, v, kx, ky]);
         }
       }
     if (L_.fahrt) return;
     want = [...G, ...L.sort((a, b) => a[4] - b[4])];
+    stopp(br);
     pump();
   }
   // In Claude ohne Straßenkarte: Umgebung mit Entfernungsringen um den gesuchten Ort
@@ -241,11 +283,41 @@ const kLive = (() => {
     if (l == 'pitch' || l == 'stadium') return 'platz';
     return 'sonst';
   }
+  // Zeitangaben aus dem Kartendienst lesbar machen
+  const TD = {
+      Tu: 'Di',
+      We: 'Mi',
+      Th: 'Do',
+      Su: 'So',
+      PH: 'Feiertag',
+      SH: 'Ferien',
+      off: 'geschlossen',
+      closed: 'geschlossen',
+      Mar: 'Mär',
+      May: 'Mai',
+      Oct: 'Okt',
+      Dec: 'Dez',
+      sunrise: 'Sonnenaufgang',
+      sunset: 'Sonnenuntergang',
+    },
+    zDe = t =>
+      t
+        .replace(/\b(Tu|We|Th|Su|PH|SH|off|closed|Mar|May|Oct|Dec|sunrise|sunset)\b/g, a => TD[a])
+        .replace(/;\s*/g, '; ')
+        .replace(/"/g, '');
   const TG = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   // Nur eindeutige Zeiten übernehmen, alles andere bleibt als Text stehen
   function zeiten(o) {
     if (!o) return '';
-    if (o.trim() == '24/7') return Array(7).fill('00:00-24:00').join('|');
+    o = o
+      .replace(/[–—]/g, '-')
+      .replace(/\s*-\s*/g, '-')
+      .replace(/\s*,\s*/g, ',')
+      .replace(/,(?=(?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)[-,]?)+[ :]*\d)/g, (m, i, t) => (/\d$/.test(t.slice(0, i)) ? ';' : ','))
+      .replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su):\s*/g, '$1 ')
+      .replace(/\b(PH|SH),|,(PH|SH)\b/g, '')
+      .replace(/(\d)\.(\d\d)\b/g, '$1:$2');
+    if (/^24\/7;?$/.test(o.trim())) return Array(7).fill('00:00-24:00').join('|');
     const h = Array(7).fill('');
     for (const p of o
       .split(';')
@@ -302,7 +374,10 @@ const kLive = (() => {
       id: 'o' + e.type[0] + e.id,
       rk: 'spot:o' + e.type[0] + e.id,
       st: 1,
-      n: String(t.name || (['pitch', ''].includes(t.leisure || '') && s[0]) || LN[t.leisure] || s[0] || 'Sportort').slice(0, 80),
+      n: String(nmG(t.name) || (['pitch', ''].includes(t.leisure || '') && s[0]) || LN[t.leisure] || s[0] || 'Sportort').slice(
+        0,
+        80,
+      ),
       k: art1(t),
       la,
       lo,
@@ -312,7 +387,7 @@ const kLive = (() => {
       web: /^https?:/.test(t.website || t['contact:website'] || '') ? t.website || t['contact:website'] : '',
       x: [
         s.length ? 'Sportarten: ' + [...new Set(s)].join(', ') + '.' : '',
-        !h && t.opening_hours ? 'Zeiten laut Eintrag: ' + t.opening_hours : '',
+        !h && t.opening_hours ? 'Zeiten laut Eintrag: ' + zDe(t.opening_hours) : '',
         { customers: 'Nur für Gäste oder Mitglieder.' }[t.access] || '',
       ]
         .filter(Boolean)
@@ -384,13 +459,38 @@ const kLive = (() => {
         access: o[11] ? 'customers' : '',
       },
     });
+  // Einträge wie „-“, „?“ oder „yes“ sind keine Namen
+  function nmG(n) {
+    n = String(n || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return /\p{L}/u.test(n) && !/^(yes|no|name|unnamed|unbenannt|unknown|unbekannt|ohne name|n\/?a|sans nom|tbd|test)$/i.test(n)
+      ? n
+      : '';
+  }
+  // Diese Orte heißen heute nur noch so
+  const HEUTE = {
+      Auschwitz: 'Oświęcim',
+      Birkenau: 'Brzezinka',
+      Litzmannstadt: 'Łódź',
+      Gotenhafen: 'Gdynia',
+      Leslau: 'Włocławek',
+      Zichenau: 'Ciechanów',
+      Saybusch: 'Żywiec',
+      Welungen: 'Wieluń',
+      Theresienstadt: 'Terezín',
+    },
+    heute = l => {
+      for (const e of l) if (HEUTE[e[0]]) e[0] = HEUTE[e[0]];
+      return l;
+    };
   const nmO = o => {
     const l = LEI[o[3]] || '',
       s = (o[4] || '')
         .split(';')
         .map(x => SN[x])
         .filter(Boolean);
-    return String(o[5] || (['pitch', ''].includes(l) && s[0]) || LN[l] || s[0] || 'Sportort').slice(0, 80);
+    return String(nmG(o[5]) || (['pitch', ''].includes(l) && s[0]) || LN[l] || s[0] || 'Sportort').slice(0, 80);
   };
   class OO {
     constructor(o) {
@@ -442,7 +542,7 @@ const kLive = (() => {
       fetch('o/u.json')
         .then(a => a.json())
         .then(j => {
-          uM = j;
+          uM = heute(j);
           stK = '';
           kGo0();
         })
@@ -467,7 +567,7 @@ const kLive = (() => {
           fetch(`o/v_${x}.json`)
             .then(q => q.json())
             .then(j => {
-              vz.set(x, j);
+              vz.set(x, heute(j));
               stK = '';
               kGo0();
             })
@@ -519,20 +619,42 @@ const kLive = (() => {
     const q = [s, n, w, o].map(v => v.toFixed(3)).join() + k.map(x => (zu.has(x) ? 1 : 0)).join('');
     if (q == akt) return;
     akt = q;
-    const m = new Map();
+    const m = new Map(),
+      dop = new Map(),
+      gleichN = (a, b) => a == b || (Math.min(a.length, b.length) > 4 && (a.startsWith(b) || b.startsWith(a)));
     for (const x of k)
       for (const e of zu.get(x) || []) {
         if (e[1] < s || e[1] > n || e[2] < w || e[2] > o) continue;
         const id = 'o' + e[0],
           y = osm.get(id) || ausO(e);
-        if (!nahO.some(z => Math.abs(z.la - y.la) < 0.0011 && Math.abs(z.lo - y.lo) < 0.0017 && z.k == y.k)) m.set(id, y);
+        if (nahO.some(z => Math.abs(z.la - y.la) < 0.0011 && Math.abs(z.lo - y.lo) < 0.0017 && z.k == y.k)) continue;
+        // Derselbe Ort steht oft mehrfach drin: als Punkt, als Gebäude und in den eigenen Daten
+        if (e[5]) {
+          const q = (y.q1 ??= nrm(y.n));
+          if (
+            nahO.some(z => Math.abs(z.la - y.la) < 0.009 && Math.abs(z.lo - y.lo) < 0.014 && z.k == y.k && gleichN(nrm(z.n), q))
+          )
+            continue;
+          const d = (dop.get(q) || []).find(z => Math.abs(z.la - y.la) < 0.0018 && Math.abs(z.lo - y.lo) < 0.0028);
+          if (d) {
+            if (e.length > d.r.length) {
+              m.delete(d.id);
+              m.set(id, y);
+              dop.get(q).splice(dop.get(q).indexOf(d), 1, y);
+            }
+            continue;
+          }
+          dop.has(q) ? dop.get(q).push(y) : dop.set(q, [y]);
+        }
+        m.set(id, y);
       }
     osm = m;
     ver++;
     cEx = null;
     oM = null;
-    kDraw();
-    kListe();
+    kGo0();
+    clearTimeout(kLiT);
+    kLiT = setTimeout(kListe, 160);
   }
   const nahO = ORTE;
   // Ortsnamen: Dateien nach den ersten drei Buchstaben
@@ -570,12 +692,14 @@ const kLive = (() => {
         q,
         nrm(a.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue')),
         nrm(a.replace(/ae/gi, 'a').replace(/oe/gi, 'o').replace(/ue/gi, 'u')),
+        nrm(a.replace(/^st\.?\s+/i, 'Sankt ')),
+        nrm(a.replace(/^sankt\s+/i, 'St ')),
       ],
       l = [];
     for (const x of new Set(u)) {
       const r = await fetch(`o/p_${x.slice(0, 3)}.json`);
       if (r.ok)
-        for (const e of await r.json()) {
+        for (const e of heute(await r.json())) {
           const g = e[6].includes(x),
             v = !g && x.length > 3 && e[6].some(y => y.startsWith(x));
           if (g || (v && e[3] > 2))
@@ -847,9 +971,11 @@ const kLive = (() => {
       return ver + '|' + fund.length + '|' + osm.size + '|' + Object.keys(COM.spots).length;
     },
     tiles,
+    neu: kGo0,
     ringe,
     orte: orte1,
     lade,
+    letzt: () => (treffer.length ? treffer[treffer.a || 0][0] : ''),
     suche,
     aus,
     zeiten,

@@ -4071,6 +4071,7 @@ body:has(#studio[open]) #msg {
   flex-direction: column;
 }
 .tk {
+  overflow: hidden;
   position: relative;
   flex: 1;
   min-height: 200px;
@@ -4483,6 +4484,10 @@ body:has(#trk[open]) nav {
   border-radius: 2px;
   margin: 0 auto 14px;
   background: linear-gradient(var(--red), var(--red)) 0 0/0 100% no-repeat #1c2020;
+}
+.tau p {
+  margin: 0 28px 26px;
+  font-size: 14px;
 }
 #tasch.an .tau i {
   background-size: 100% 100%;
@@ -6089,7 +6094,7 @@ dialog .pick.gpsp {
 .mut,
 .hz,
 .nz,
-.zt {
+.zraum {
   font-variant-numeric: tabular-nums;
 }
 /* Titel im Kopfbild: von Rand zu Rand, höchstens zwei Zeilen */
@@ -6719,13 +6724,13 @@ body:is(:not([data-v]), [data-v='home']) main > .hero0 + .dsts {
   max-width: 520px;
   margin: auto;
 }
-.zt {
+.zraum {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   margin-inline: -4px;
 }
-.zt button {
+.zraum button {
   display: grid;
   justify-items: start;
   gap: 2px;
@@ -6738,12 +6743,12 @@ body:is(:not([data-v]), [data-v='home']) main > .hero0 + .dsts {
   color: var(--mut);
   font-size: 13px;
 }
-.zt .big {
+.zraum .big {
   font-size: clamp(19px, 6.4vw, 30px);
   color: var(--ink);
   white-space: nowrap;
 }
-.zt [aria-pressed='true'] {
+.zraum [aria-pressed='true'] {
   border-color: var(--red);
   color: var(--ink);
 }
@@ -6944,7 +6949,7 @@ summary {
     grid-column: auto;
     font-size: 120px;
   }
-  .zt .big {
+  .zraum .big {
     font-size: 34px;
   }
 }

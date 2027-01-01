@@ -23,7 +23,7 @@ try:
     for z in(10.7,12.5):print('Paris',ev(M,z))
     s('paris')
     # Dorf antippen
-    ev("K.x=kX(10.3);K.y=kY(49.95);K.z=9.4;kGo()");g.wait_for_timeout(1200);s('dorf');q=ev("(()=>{const h=kHit.filter(h=>h.st&&h.b>120&&h.b<330&&h.a>60&&h.a<300).sort((a,b)=>a.st[3]-b.st[3])[0];return[h.a,h.b,h.st]})()");bx=g.locator('#km').bounding_box();g.locator('#km').scroll_into_view_if_needed();bx=g.locator('#km').bounding_box();g.mouse.click(bx['x']+q[0],bx['y']+q[1]);g.wait_for_timeout(1800);print('Tipp',q[2],ev("[K.z.toFixed(1),kLa(K.y).toFixed(3),kLive.osm.size]"));s('dorf2')
+    ev("K.x=kX(10.3);K.y=kY(49.95);K.z=9.4;kGo()");g.wait_for_timeout(1200);s('dorf');q=ev("(()=>{const h=kHit.filter(h=>h.st&&h.b>120&&h.b<330&&h.a>60&&h.a<300).sort((a,b)=>a.st[3]-b.st[3])[0];return[h.a,h.b,h.st]})()");bx=g.locator('.kw').bounding_box();g.locator('#km').scroll_into_view_if_needed();bx=g.locator('.kw').bounding_box();g.mouse.click(bx['x']+q[0],bx['y']+q[1]);g.wait_for_timeout(1800);print('Tipp',q[2],ev("[K.z.toFixed(1),kLa(K.y).toFixed(3),kLive.osm.size]"));s('dorf2')
     for x in('Cala Ratjada','Neustadt'):
         t=time.time();g.fill('#ks-o',x);g.click('#ksf button');g.wait_for_timeout(1500);print(x,ev("[K.z.toFixed(1),kLa(K.y).toFixed(2),kLive.osm.size,document.querySelectorAll('[data-act=kwahl]').length]"))
     s('such');h1=ev("kHit.find(h=>h.l?.length>3)&&1");print('Gruppe',h1)

@@ -512,10 +512,27 @@ function gpxW(t) {
   const h = [...t.matchAll(/<(?:\w+:)?hr>(\d+)</g)].map(m => +m[1]),
     d = new Date(g.P[0].t * 1e3);
   if (!isFinite(d)) throw Error('In dieser GPX-Datei fehlen die Zeiten.');
+  // Die Strecke selbst kommt mit, damit Karte, Kilometerzeiten und Höhe da sind
+  const tr = g.sec && g.km > 0.05 ? trk.ausGpx(g.P, s) : null;
   return [
     {
-      ...mkW({ date: key(d), at: +d, sport: s, title: n, km: g.km, sec: g.sec, hr: avgN(h), src: 'gpx' }),
+      ...mkW({
+        date: key(d),
+        at: +d,
+        sport: s,
+        title: n
+          .replace(/&#(\d+);/g, (m, c) => String.fromCodePoint(Math.min(+c, 1114111)))
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, '&'),
+        km: g.km,
+        sec: g.sec,
+        hr: avgN(h),
+        src: 'gpx',
+      }),
       gps: g.bad ? '' : g.text,
+      ...(tr ? { tr } : {}),
     },
   ];
 }

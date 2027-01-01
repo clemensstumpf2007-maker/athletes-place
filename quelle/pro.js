@@ -754,7 +754,7 @@ Object.assign(V, {
           ['jahr', 'Jahr'],
           ['alles', '5 Jahre'],
         ],
-      )}<div class="zt">${Object.keys(M)
+      )}<div class="zraum">${Object.keys(M)
         .map(
           k =>
             `<button data-act="set" data-n="met" data-v="${k}" aria-pressed="${ext.met == k}"><b class="big">${k == 'vol' && tot(k) >= 1000 ? de(tot(k) / 1000, 1) + ' t' : de(tot(k), k == 'km' && tot(k) < 1000 ? 1 : 0)}</b><span>${k == 'vol' ? 'Bewegt' : M[k][0]}</span></button>`,

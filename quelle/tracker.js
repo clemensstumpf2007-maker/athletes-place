@@ -46,54 +46,219 @@ const trk = (() => {
     pist = s => PIST.includes(s),
     D = (a, b) => dist({ a: a[0] * rad, o: a[1] * rad }, { a: b[0] * rad, o: b[1] * rad }),
     tempo = (km, s) => (km > 0.02 ? hms(s / km) : '–');
+  // ---------- Strecken platzsparend als Text: je Spalte nur die Änderung, sechs Bit je Zeichen
+  const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',
+    LEER = -9999,
+    enc = (l, q) => {
+      const v = q.map(() => 0);
+      let o = '';
+      for (const x of l)
+        for (let i = 0; i < q.length; i++) {
+          const a = Math.round((x[i] ?? LEER) * q[i]);
+          let d = a - v[i];
+          v[i] = a;
+          d = d < 0 ? -d * 2 - 1 : d * 2;
+          for (; d > 31; d = Math.floor(d / 32)) o += AB[32 + (d % 32)];
+          o += AB[d];
+        }
+      return o;
+    },
+    dec = (z, q) => {
+      const v = q.map(() => 0),
+        l = [];
+      let i = 0,
+        d = 0,
+        m = 1,
+        x = [];
+      for (const c of z) {
+        const a = AB.indexOf(c);
+        if (a < 0) return l;
+        d += (a & 31) * m;
+        m *= 32;
+        if (a > 31) continue;
+        v[i] += d % 2 ? -(d + 1) / 2 : d / 2;
+        x.push(v[i] == LEER * q[i] ? null : v[i] / q[i]);
+        d = 0;
+        m = 1;
+        if (++i == q.length) {
+          l.push(x);
+          x = [];
+          i = 0;
+        }
+      }
+      return l;
+    },
+    QT = [1e5, 1e5, 1, 1, 10, 1e3],
+    QR = [1e6, 1e6, 10, 10, 1, 0.001];
+  // Im Tagebuch liegt die Strecke als Text in tr.z. tr.p entsteht erst, wenn jemand sie ansieht
+  const pack = w => {
+    const t = w?.tr;
+    if (!t || (!t.z && !Array.isArray(t.p))) return w;
+    if (Object.getOwnPropertyDescriptor(t, 'p')?.get) return w;
+    if (Array.isArray(t.p)) t.z = enc(t.p, QT);
+    delete t.p;
+    let p = null;
+    Object.defineProperty(t, 'p', { configurable: true, enumerable: false, get: () => (p ??= dec(String(t.z), QT)) });
+    return w;
+  };
   let R = null,
     wid = null,
     wl = null,
     el = null,
     iv = 0;
   const jetzt = () => (R ? Math.max(0, ((R.pause || Date.now()) - R.t0 - R.off) / 1e3) : 0);
-  // Punkt übernehmen: ungenaue und unmögliche Sprünge fallen raus. p = [Breite, Länge, Sekunde, Höhe oder null, Bruch]
-  function punkt(c, nun = Date.now()) {
+  // Messungen glätten: Ort und Tempo mit Fehlerrechnung vorwärts, dann zwölf Messungen zurück (Kalman mit Nachglättung).
+  // Erst der geglättete Punkt zählt, so macht das Zittern des GPS keine zusätzlichen Meter
+  const LAG = 12,
+    NM = 111195,
+    BES = s => (fuss(s) ? 0.35 : pist(s) ? 2 : 0.7);
+  const vor = (o, d, q) => {
+    const [a, b, c] = o.P;
+    return [a + 2 * d * b + d * d * c + (q * d ** 4) / 4, b + d * c + (q * d ** 3) / 2, c + q * d * d];
+  };
+  function glatt(x, y, t, ac) {
+    const B = R.b,
+      q = BES(R.sport) ** 2,
+      m = Math.max(3, Math.min(40, ac * 0.7)) ** 2,
+      o = B.at(-1);
+    if (!o) return { t, x, y, vx: 0, vy: 0, P: [m, 0, pist(R.sport) ? 200 : 25] };
+    const d = t - o.t,
+      P0 = vor(o, d, q),
+      px = o.x + o.vx * d,
+      py = o.y + o.vy * d,
+      S1 = P0[0] + m;
+    // Sprung: passt die Messung gar nicht zur Bewegung, zählt sie nicht
+    if (Math.hypot(x - px, y - py) > 4 * Math.sqrt(S1) + 4) return null;
+    const k = P0[0] / S1,
+      h = P0[1] / S1;
+    return {
+      t,
+      x: px + k * (x - px),
+      y: py + k * (y - py),
+      vx: o.vx + h * (x - px),
+      vy: o.vy + h * (y - py),
+      P: [(1 - k) * P0[0], (1 - k) * P0[1], P0[2] - h * P0[1]],
+    };
+  }
+  function zurueckG(n) {
+    const B = R.b,
+      q = BES(R.sport) ** 2;
+    let s = B.at(-1);
+    for (let i = B.length - 2; i >= n; i--) {
+      const o = B[i],
+        d = s.t - o.t,
+        P0 = vor(o, d, q),
+        D0 = P0[0] * P0[2] - P0[1] ** 2 || 1e-9,
+        a = o.P[0] + d * o.P[1],
+        b = o.P[1],
+        e = o.P[1] + d * o.P[2],
+        c = o.P[2],
+        g = [
+          (a * P0[2] - b * P0[1]) / D0,
+          (b * P0[0] - a * P0[1]) / D0,
+          (e * P0[2] - c * P0[1]) / D0,
+          (c * P0[0] - e * P0[1]) / D0,
+        ],
+        f = (k, v) => {
+          const u = s[k] - o[k] - d * o[v],
+            w = s[v] - o[v];
+          return [o[k] + g[0] * u + g[1] * w, o[v] + g[2] * u + g[3] * w];
+        },
+        [x, vx] = f('x', 'vx'),
+        [y, vy] = f('y', 'vy');
+      s = { ...o, x, y, vx, vy };
+    }
+    return s;
+  }
+  // Geglätteten Punkt aufnehmen. p = [Breite, Länge, Sekunde, Höhe oder null, Bruch, Uhrzeit]
+  function nimm(s) {
+    const l = R.p.at(-1),
+      n = [
+        +(R.o[0] + s.y / NM).toFixed(6),
+        +(R.o[1] + s.x / NM / Math.cos(R.o[0] * rad)).toFixed(6),
+        +s.t.toFixed(1),
+        s.al,
+        R.br ? 1 : 0,
+        s.nun,
+      ];
+    if (l && !R.br) {
+      const d = D(l, n) * 1000,
+        dt = n[2] - l[2],
+        v = Math.hypot(s.vx, s.vy),
+        // Wer steht, muss erst deutlich weg sein, bevor wieder Meter zählen
+        min =
+          dt > 25
+            ? Math.max(14, Math.min(60, s.ac * (s.v0 ? 4 : 3)))
+            : Math.max(8, Math.min(30, s.ac * (s.v0 ? 3 : 0.7)), Math.min(25, v * 2));
+      if (dt <= 0 || (d < min && !(s.end && d > 3 && v > 0.8 && !s.v0))) return;
+      if ((d / dt) * 3.6 > (MAXV[R.sport] || 120)) n[4] = 1;
+      else R.km += d / 1000;
+    }
+    R.p.push(n);
+    R.br = 0;
+    km();
+  }
+  // Puffer leeren: bei Pause, Ende und nach einer Lücke
+  function leer() {
+    const n = R.b.length;
+    for (let i = 0; i < n; i++) nimm({ ...zurueckG(i), end: i == n - 1 });
+    R.b = [];
+  }
+  function punkt(c, nun = Date.now(), ts = nun) {
     if (!R) return;
+    uhr();
+    // Alte zwischengespeicherte Orte nach dem Aufwachen zählen nicht
+    if (nun - ts > 15000 && nun - ts < 864e5) return;
     R.me = [c.latitude, c.longitude];
     R.ac = c.accuracy;
+    R.hd = c.heading != null && isFinite(c.heading) && !(c.speed < 0.6) ? c.heading : null;
     R.ok = nun;
-    const t = (nun - R.t0 - R.off) / 1e3,
-      l = R.p.at(-1);
-    if (!R.pause && c.accuracy <= 45) {
-      const n = [
-        +c.latitude.toFixed(6),
-        +c.longitude.toFixed(6),
-        +t.toFixed(1),
-        c.altitude != null && isFinite(c.altitude) && (c.altitudeAccuracy ?? 0) < 40 ? +c.altitude.toFixed(1) : null,
-        R.br ? 1 : 0,
-        nun,
-      ];
-      if (!l) {
-        R.p.push(n);
-        R.br = 0;
-      } else {
-        const d = D(l, n) * 1000,
-          dt = n[2] - l[2];
-        if (dt > 0 && (R.br || d >= Math.max(8, Math.min(16, c.accuracy * 0.6)) || (dt > 20 && d > 2))) {
-          if (R.br || (d / dt) * 3.6 <= (MAXV[R.sport] || 120)) {
-            if (!R.br) R.km += d / 1000;
-            R.p.push(n);
-            R.br = 0;
-            R.aus = 0;
-            if (R.p.length % 8 == 0) merk();
-            km();
-          } else if (++R.aus > 4) {
-            n[4] = 1;
-            R.p.push(n);
-            R.aus = 0;
+    R.aus1 = '';
+    const t = (nun - R.t0 - R.off) / 1e3;
+    if (!R.pause && c.accuracy <= 45 && isFinite(c.latitude + c.longitude)) {
+      R.b ??= [];
+      R.o ??= [c.latitude, c.longitude];
+      const lt = R.b.at(-1)?.t ?? -1;
+      if (t - lt > 20) leer();
+      if (t > (R.b.at(-1)?.t ?? -1)) {
+        const x = (c.longitude - R.o[1]) * NM * Math.cos(R.o[0] * rad),
+          y = (c.latitude - R.o[0]) * NM;
+        let g = glatt(x, y, t, c.accuracy);
+        if (!g && ++R.aus > 12) {
+          // Zwölf Messungen woanders: dann stimmt der neue Ort. Der Sprung selbst zählt nur, wenn er zum Tempo passt
+          const o = R.b.at(-1),
+            d = Math.hypot(x - o.x, y - o.y);
+          leer();
+          if (d > (Math.hypot(o.vx, o.vy) * 1.5 + 1) * (t - o.t) + 15) R.br = 1;
+          g = glatt(x, y, t, c.accuracy);
+        }
+        if (g) {
+          R.aus = 0;
+          g.al = c.altitude != null && isFinite(c.altitude) && (c.altitudeAccuracy ?? 0) < 40 ? +c.altitude.toFixed(1) : null;
+          g.nun = nun;
+          g.ac = c.accuracy;
+          // Kennt das Handy das Tempo, ist Stillstand sicher zu erkennen
+          R.vz = c.speed >= 0 && c.speed != null ? (R.vz ?? c.speed) * 0.8 + c.speed * 0.2 : null;
+          g.v0 = R.vz != null && R.vz < 0.35 && R.vs ? 1 : 0;
+          if (c.speed > 0.5) R.vs = 1;
+          R.b.push(g);
+          if (R.b.length > LAG) {
+            const z = zurueckG(0);
+            // Höhe aus dem ganzen Puffer, das beruhigt sie
+            const a = R.b
+              .map(q => q.al)
+              .filter(q => q != null)
+              .sort((a, b) => a - b);
+            if (a.length && !pist(R.sport)) z.al = a[a.length >> 1];
+            R.b.shift();
+            nimm(z);
           }
         }
       }
     }
-    const h = R.p.slice(-14),
-      a = h.find(x => h.at(-1)[2] - x[2] <= 15);
-    R.v = h.length > 1 && t - h.at(-1)[2] < 12 && a != h.at(-1) ? (weg(h.slice(h.indexOf(a))) / (h.at(-1)[2] - a[2])) * 3600 : 0;
+    const h = R.b?.length > 3 && t - R.b.at(-1).t < 12 ? zurueckG(Math.max(0, R.b.length - 4)) : 0;
+    R.v = h ? Math.hypot(h.vx, h.vy) * 3.6 : 0;
+    if (R.v < (fuss(R.sport) ? 1.5 : 2.5)) R.v = 0;
     if (!R.weg) {
       K.x = kX(c.longitude);
       K.y = kY(c.latitude);
@@ -102,17 +267,98 @@ const trk = (() => {
         R.zo = 1;
       }
     }
-    if (auf()) {
+    if (auf() && !ta) {
       kGo();
       mal();
     }
   }
-  const weg = p => {
-    let s = 0;
-    for (let i = 1; i < p.length; i++) if (!p[i][4]) s += D(p[i - 1], p[i]);
-    return s;
+  // Wird die Uhr des Handys verstellt, läuft die Aufzeichnung unbeirrt weiter
+  let u0 = null;
+  function uhr() {
+    const u = [Date.now(), performance.now()];
+    if (u0 && R) {
+      const p = u[1] - u0[1],
+        d = u[0] - u0[0] - p;
+      if (p < 8000 && Math.abs(d) > 3000) {
+        R.off += d;
+        if (R.pause) R.pause += d;
+        if (R.ok) R.ok += d;
+        R.uv = (R.uv || 0) + d;
+      }
+    }
+    u0 = u;
+  }
+  // Meter, die schon gelaufen, aber noch nicht fertig geglättet sind
+  const kmJ = () => {
+    const l = R.p.at(-1),
+      b = R.b?.at(-1);
+    if (!l || !b || R.br || R.pause || b.v0 || Math.hypot(b.vx, b.vy) < 0.8) return R.km;
+    return R.km + Math.hypot((l[1] - R.o[1]) * NM * Math.cos(R.o[0] * rad) - b.x, (l[0] - R.o[0]) * NM - b.y) / 1000;
   };
-  const merk = () => LS('ap-trk', { ...R, me: 0 });
+  // Sichern: fertige Stücke zu 200 Punkten einmal als Text, danach nur noch der kurze Rest. Ist der Speicher voll, hilft die Datenbank
+  const STK = 200;
+  let gS = 0,
+    voll = 0;
+  const setz = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+      return 1;
+    } catch (e) {
+      return 0;
+    }
+  };
+  function merk() {
+    if (!R) return;
+    gS = Date.now();
+    R.sv = gS;
+    R.st ??= 0;
+    let ok = 1;
+    while (ok && R.p.length - R.st * STK >= STK + 20) {
+      ok = setz('ap-trk-' + R.st, enc(R.p.slice(R.st * STK, (R.st + 1) * STK), QR));
+      if (ok) R.st++;
+    }
+    const o = { ...R, me: 0, ze: null, p: R.p.slice(R.st * STK) };
+    ok = ok && setz('ap-trk', JSON.stringify(o));
+    if (ok) return;
+    mput('ap-trk', JSON.stringify({ ...R, me: 0, ze: null, st: 0 })).catch(() => {});
+    if (!voll) say('Der Speicher dieser Seite ist voll. Die Strecke wird jetzt an anderer Stelle gesichert.');
+    voll = 1;
+  }
+  const putz = () => {
+    try {
+      localStorage.removeItem('ap-trk');
+      for (const k of Object.keys(localStorage)) if (/^ap-trk-\d+$/.test(k)) localStorage.removeItem(k);
+      for (let i = 0; i < (R?.st || 0); i++) localStorage.removeItem('ap-trk-' + i);
+    } catch (e) {}
+    if (typeof indexedDB != 'undefined') mput('ap-trk').catch(() => {});
+    voll = 0;
+  };
+  async function holen() {
+    let a = LS('ap-trk');
+    if (a?.st) {
+      const p = [];
+      for (let i = 0; i < a.st; i++) p.push(...dec(localStorage.getItem('ap-trk-' + i) || '', QR));
+      a.p = [...p, ...(a.p || [])];
+    }
+    let b = null;
+    try {
+      b = JSON.parse((await mget('ap-trk')) || 'null');
+    } catch (e) {}
+    if (b?.t0 && (!a?.t0 || (b.sv || 0) > (a.sv || 0))) a = { ...b, st: 0 };
+    return a;
+  }
+  // Nur ein Fenster zeichnet auf
+  let frei1 = null;
+  const allein = () =>
+    new Promise(j => {
+      if (!navigator.locks) return j(true);
+      navigator.locks
+        .request('ap-trk', { ifAvailable: true }, l => {
+          j(!!l);
+          return l ? new Promise(f => (frei1 = f)) : null;
+        })
+        .catch(() => j(true));
+    });
   function km() {
     const k = Math.floor(R.km);
     if (k > (R.lk || 0)) {
@@ -152,11 +398,20 @@ const trk = (() => {
       mx = MAXV[sport] || 120;
     let mov = 0,
       luecke = 0;
+    // Übliches Tempo: so lange dauert ein Abschnitt ohne Stehenbleiben
+    const vt = [];
+    for (let i = 1; i < n; i++) if (!p[i][4] && p[i][2] - p[i - 1][2] < 15) vt.push((c[i] - c[i - 1]) / (p[i][2] - p[i - 1][2]));
+    const vm = vt.sort((a, b) => a - b)[vt.length >> 1] || 0;
     for (let i = 1; i < n; i++) {
-      const dt = p[i][2] - p[i - 1][2];
-      if (p[i][4]) continue;
-      if (((c[i] - c[i - 1]) / dt) * 3600 > thr) mov += dt;
-      if (dt > 60) luecke++;
+      const dt = p[i][2] - p[i - 1][2],
+        d = c[i] - c[i - 1];
+      if (p[i][4]) {
+        if (dt < 15) mov += dt;
+        continue;
+      }
+      if (dt > 15 && vm && d / dt < vm * 0.7) mov += Math.min(dt, d / vm);
+      else if ((d / dt) * 3600 > thr) mov += dt;
+      if (dt > 60 && d > 0.15) luecke++;
     }
     // Tempo über 10 Sekunden geglättet
     const v = [];
@@ -188,18 +443,40 @@ const trk = (() => {
               Math.floor((Math.min(n, i + 3) - Math.max(0, i - 2)) >> 1)
             ],
         );
-      let e = md[0];
-      al = md.map(x => +(e += (x - e) * 0.35).toFixed(1));
-      let b = al[0];
+      // Mittel über gut eine Minute, auf der Piste über Sekunden. Danach zählt nur, was klar über dem Zittern liegt
+      const w = pist(sport) ? 5 : 50,
+        sm = [0];
+      for (const x of md) sm.push(sm.at(-1) + x);
+      let a0 = 0,
+        a1 = 0;
+      al = md.map((_, i) => {
+        while (p[i][2] - p[a0][2] > w) a0++;
+        while (a1 < n - 1 && p[a1 + 1][2] - p[i][2] <= w) a1++;
+        const q = Math.min(i - a0, a1 - i);
+        return +((sm[i + q + 1] - sm[i - q]) / (2 * q + 1)).toFixed(1);
+      });
+      const st0 = pist(sport) ? 5 : 10;
+      let b = al[0],
+        ho = b,
+        ti = b,
+        ri = 0;
       for (const x of al) {
-        if (x - b >= 5) {
-          up += x - b;
-          b = x;
-        } else if (b - x >= 5) {
-          dn += b - x;
-          b = x;
+        ho = Math.max(ho, x);
+        ti = Math.min(ti, x);
+        if (ri >= 0 && ho - x >= st0) {
+          if (ho - b >= st0) up += ho - b;
+          b = ho;
+          ti = x;
+          ri = -1;
+        } else if (ri <= 0 && x - ti >= st0) {
+          if (b - ti >= st0) dn += b - ti;
+          b = ti;
+          ho = x;
+          ri = 1;
         }
       }
+      if (ri > 0 && ho - b >= st0) up += ho - b;
+      if (ri < 0 && b - ti >= st0) dn += b - ti;
       if (pist(sport)) {
         const L = [];
         let ri = 0,
@@ -369,7 +646,7 @@ const trk = (() => {
     wach();
     ta = document.createElement('dialog');
     ta.id = 'tasch';
-    ta.innerHTML = `<div class="tai"><b id="ta-z"></b><span id="ta-k"></span></div><div class="tau"><i></i><span>Zum Entsperren gedrückt halten</span></div>`;
+    ta.innerHTML = `<div class="tai"><b id="ta-z"></b><span id="ta-k"></span></div><div class="tau"><p id="ta-h">${R.wn ? WN : WT}</p><i></i><span>Hier unten zum Entsperren gedrückt halten</span></div>`;
     document.body.append(ta);
     ta.showModal();
     // Zurück-Taste: erst ein Hinweis, beim zweiten Mal entsperrt. Erzwingt der Browser das Schließen, wird trotzdem aufgeräumt
@@ -378,7 +655,7 @@ const trk = (() => {
       e.preventDefault();
       if (Date.now() - zr < 4000) return zu();
       zr = Date.now();
-      say('Zum Entsperren gedrückt halten oder noch einmal zurück.');
+      say('Zum Entsperren unten gedrückt halten oder noch einmal zurück.');
     });
     ta.addEventListener('close', () => zu());
     ta.addEventListener('contextmenu', e => e.preventDefault());
@@ -386,24 +663,35 @@ const trk = (() => {
         if (!R || !ta) return zu();
         const e = $('ta-z');
         e.textContent = hms(jetzt());
-        $('ta-k').textContent = R.km > 0.01 ? de(R.km, 2) + ' km' : '';
+        $('ta-k').textContent = R.km > 0.01 ? de(kmJ(), 2) + ' km' : '';
         e.parentElement.style.transform = `translate(${Math.sin(Date.now() / 9e4) * 30}px,${Math.cos(Date.now() / 7e4) * 60}px)`;
       },
       i1 = setInterval(z, 1000);
     let t = 0;
     const ab = () => {
         clearTimeout(t);
+        p0 = null;
         ta?.classList.remove('an');
       },
       zu = () => {
         clearInterval(i1);
         clearTimeout(t);
-        ta?.close();
-        ta?.remove();
+        const d = ta;
         ta = null;
+        d?.close();
+        d?.remove();
+        if (d && auf()) {
+          kGo();
+          mal();
+        }
       };
+    // Nur ein ruhiger Finger im unteren Teil entsperrt. Stoff und Oberschenkel wischen oder drücken anderswo
+    let p0 = null;
+    const weit = e => p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 26;
+    ta.addEventListener('pointermove', e => weit(e) && ab());
     ta.addEventListener('pointerdown', e => {
-      if (!e.isPrimary) return ab();
+      if (!e.isPrimary || p0 || e.clientY < innerHeight * 0.6) return ab();
+      p0 = [e.clientX, e.clientY];
       ta.classList.add('an');
       t = setTimeout(zu, 1300);
     });
@@ -411,6 +699,12 @@ const trk = (() => {
     z();
     document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
   }
+  let fl = { r: null, l: [] };
+  const flach = () => {
+    if (fl.r != R.p || fl.l.length > R.p.length * 2) fl = { r: R.p, l: [] };
+    for (let i = fl.l.length / 2; i < R.p.length; i++) fl.l.push(R.p[i][0], R.p[i][1]);
+    return fl.l;
+  };
   const auf = () => !!(R && el?.open);
   function ui() {
     const p = R.pause;
@@ -422,22 +716,26 @@ const trk = (() => {
   }
   function mal() {
     if (!R) return;
+    uhr();
+    if (!R.pause && Date.now() - gS > 5000) merk();
+    if (ta) return;
     const pi = $('tpill'),
       t = jetzt();
     if (!auf()) {
       pi.hidden = false;
-      pi.innerHTML = `<i></i>${esc(R.title)}, ${hms(t)}${R.km > 0.01 ? `, ${de(R.km, 2)} km` : ''}`;
+      pi.innerHTML = `<i></i>${esc(R.title)}, ${hms(t)}${R.km > 0.01 ? `, ${de(kmJ(), 2)} km` : ''}`;
       return;
     }
     pi.hidden = true;
     const z = $('t-z');
     if (!z) return;
     z.textContent = hms(t);
-    $('t-k').innerHTML = `${de(R.km, 2)}<small> km</small>`;
+    $('t-k').innerHTML = `${de(kmJ(), 2)}<small> km</small>`;
     if (R.km > 0.05 && $('t-in')) $('t-in').hidden = true;
     const f = fuss(R.sport),
       n = R.p.length;
-    if (n % 5 == 0 || !R.ze || (pist(R.sport) && Date.now() - R.zt > 5000)) {
+    // Je länger die Strecke, desto seltener ganz auswerten
+    if (!R.ze || Date.now() - R.zt > Math.max(4000, n * 4)) {
       R.ze = werte(R.p, R.sport);
       R.zt = Date.now();
     }
@@ -453,7 +751,7 @@ const trk = (() => {
     else if (f)
       c.push(
         [R.v > 1 ? hms(3600 / R.v) : '–', 'pro km jetzt'],
-        [tempo(R.km, t), 'pro km im Schnitt'],
+        [tempo(kmJ(), t), 'pro km im Schnitt'],
         [e?.up || 0, 'Höhenmeter'],
         [R.lk ? hms(R.lt / R.lk) : '–', 'letzte volle km'],
       );
@@ -476,9 +774,11 @@ const trk = (() => {
             ? 'Suche GPS …'
             : Date.now() - R.ok > 25000
               ? 'GPS-Signal weg. Die Zeit läuft weiter.'
-              : R.ac > 45
-                ? `GPS noch ungenau (${Math.round(R.ac)} m).`
-                : '';
+              : R.ac > 1000
+                ? 'Nur ungefährer Standort. Tippe hier, dann zeige ich dir, wie er genau wird.'
+                : R.ac > 45
+                  ? `GPS noch ungenau (${Math.round(R.ac)} m). Unter freiem Himmel wird es besser.`
+                  : '';
     m.textContent = s;
     m.hidden = !s;
   }
@@ -500,18 +800,44 @@ const trk = (() => {
     }
     if (!navigator.geolocation) return nein();
     wid = navigator.geolocation.watchPosition(
-      p => punkt(p.coords),
+      p => punkt(p.coords, Date.now(), p.timestamp),
       e => {
-        if (e.code == 1) nein();
+        if (e.code == 1) return nein();
+        // Ohne Empfang meldet sich das Handy von selbst wieder
+        if (R && !R.ok) {
+          R.aus1 = 'Noch kein GPS. Geh nach draußen oder ans Fenster. Die Zeit läuft schon.';
+          mal();
+        }
       },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 },
     );
   }
-  const wach = () =>
+  const wach = () => {
+    if (NAT) return;
+    const nein = () => {
+      if (!R) return;
+      R.wn = 1;
+      const e = $('ta-h');
+      if (e) e.textContent = WN;
+    };
+    if (!navigator.wakeLock) return nein();
     navigator.wakeLock
-      ?.request('screen')
-      .then(l => (wl = l))
-      .catch(() => {});
+      .request('screen')
+      .then(l => {
+        if (!R) return l.release();
+        wl = l;
+        R.wn = 0;
+        if ($('ta-h')) $('ta-h').textContent = WT;
+        // Der Energiesparmodus kann das Wachhalten beenden
+        l.addEventListener?.('release', () => {
+          if (wl == l && R && !R.pause && !document.hidden) setTimeout(() => wl == l && R && !document.hidden && wach(), 1500);
+        });
+      })
+      .catch(nein);
+  };
+  const WN =
+      'Dein Handy hält den Bildschirm gerade nicht wach. Schalte den Energiesparmodus aus oder stell die automatische Sperre auf lang.',
+    WT = 'Lass den Bildschirm an. Mit der Seitentaste gesperrt pausiert der Browser das GPS.';
   function start(o) {
     bau();
     R = {
@@ -530,6 +856,9 @@ const trk = (() => {
       lk: 0,
       lt: 0,
     };
+    putz();
+    allein();
+    merk();
     closeS();
     gps();
     wach();
@@ -566,9 +895,9 @@ const trk = (() => {
     wl?.release?.().catch(() => {});
     wl = null;
     clearInterval(iv);
-    try {
-      localStorage.removeItem('ap-trk');
-    } catch (e) {}
+    putz();
+    frei1?.();
+    frei1 = null;
     R = null;
     if (el.open) el.close();
     $('tpill').hidden = true;
@@ -596,6 +925,8 @@ const trk = (() => {
       tasche();
     },
     hilfe() {
+      // Nur wo es etwas einzustellen gibt
+      if (!R.aus1 && !(R.ac > 1000)) return;
       klein();
       openS('gpsno');
     },
@@ -606,7 +937,10 @@ const trk = (() => {
         R.br = 1;
         if (wid == null) gps();
         wach();
-      } else R.pause = Date.now();
+      } else {
+        R.pause = Date.now();
+        if (R.b) leer();
+      }
       merk();
       ui();
     },
@@ -625,9 +959,11 @@ const trk = (() => {
       newL(o);
     },
     ende() {
+      if (R.b) leer();
       const r = R,
         sec = Math.round(jetzt()),
         e = werte(r.p, r.sport);
+      if (e) e.t0 = r.t0;
       if (!e || e.km < 0.05) {
         const o = {
           type: r.type,
@@ -673,7 +1009,7 @@ const trk = (() => {
         gps: g,
         gpsBad: bad,
         t0: 0,
-        tr: e,
+        tr: pack({ tr: e }).tr,
       };
       aus();
       A.savelog();
@@ -703,18 +1039,29 @@ const trk = (() => {
       }
     }
   });
-  // Nach einem Absturz oder Neuladen weitermachen
-  function zurueck() {
-    let r = LS('ap-trk');
-    if (!r?.t0 || Date.now() - r.t0 > 18 * 3600e3 || r.p?.length < 5) {
-      return;
-    }
+  // Nach einem Absturz oder Neuladen weitermachen. Lief die Aufzeichnung eben noch, läuft sie ohne Zutun weiter
+  async function zurueck() {
+    const r = await holen();
+    if (!r?.t0 || R) return;
+    const z = r.sv || r.ok || r.t0;
+    if (Date.now() - z > 30 * 864e5 || z - r.t0 < 5000) return putz();
+    // In einem anderen Fenster läuft sie schon
+    if (!(await allein()) || R) return;
     bau();
-    R = { ...r, pause: r.pause || r.ok || Date.now(), ze: null };
+    const lauf = !r.pause && Date.now() - z < 15 * 60e3;
+    R = { ...r, p: r.p || [], pause: lauf ? 0 : r.pause || z, ze: null };
     clearInterval(iv);
     iv = setInterval(mal, 1000);
     zeig();
-    say('Deine Aufzeichnung ist noch da.');
+    if (lauf) {
+      gps();
+      wach();
+    }
+    say(
+      lauf
+        ? 'Die Aufzeichnung läuft weiter.'
+        : `Deine Aufzeichnung ${key(new Date(r.t0)) == today() ? '' : 'vom ' + nice(key(new Date(r.t0))) + ' '}ist noch da.`,
+    );
   }
   // Karte einer fertigen Strecke zeichnen: Farbe zeigt das Tempo
   function karte(c) {
@@ -767,9 +1114,44 @@ const trk = (() => {
       for (const t of [0, 500, 1600, 4000]) setTimeout(() => c.isConnected && karte(c), t);
     }
   }
+  // Datei für andere Apps und zum Umziehen
+  const gpxAus = w =>
+    `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Athletes Place" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(w.title)}</name><type>${esc(sportOf(w))}</type><trkseg>${w.tr.p
+      .map(
+        x =>
+          `<trkpt lat="${x[0]}" lon="${x[1]}">${x[3] == null ? '' : `<ele>${x[3]}</ele>`}<time>${new Date((w.tr.t0 || (w.at || dt(w.date).getTime()) - w.sec * 1e3) + x[2] * 1e3).toISOString()}</time></trkpt>`,
+      )
+      .join('')}</trkseg></trk></gpx>`;
+  const ausGpx = (P, sport) => {
+    const e = werte(
+      P.map(p => [p.a / rad, p.o / rad, p.t - P[0].t, isFinite(p.h) ? p.h : null, 0]),
+      sport,
+    );
+    return e && { ...e, t0: P[0].t * 1e3 };
+  };
   return {
+    pack,
+    gpxAus,
+    ausGpx,
+    neuGps() {
+      if (!R || R.pause) return;
+      gpsWeg();
+      gps();
+      mal();
+    },
+    enc,
+    dec,
+    holen,
+    merk,
     auf,
-    km: () => ({ k: 'spur', pts: R.p.flatMap(x => [x[0], x[1]]), me: R.me }),
+    km: () => ({
+      k: 'spur',
+      pts: flach(),
+      mehr: R.me && R.p.length && !R.pause && R.ac < 45 ? [[...R.p.at(-1).slice(0, 2), ...R.me]] : [],
+      me: R.me,
+      ac: R.ac,
+      hd: R.hd,
+    }),
     frei: () => {
       if (R) R.weg = 1;
     },
@@ -788,6 +1170,15 @@ const trk = (() => {
     },
   };
 })();
+// Jedes Training mit Strecke kommt gepackt ins Tagebuch, auch ältere und eingelesene
+{
+  const a0 = apply;
+  apply = (id, o) => {
+    if (o?.tr) o = { ...o, tr: trk.pack({ tr: { ...o.tr } }).tr };
+    a0(id, o);
+    if (o?.tr) trk.pack(W.find(x => x.id == id));
+  };
+}
 // Einstieg: jede Sportart draußen startet sofort im Tracker
 function trkGo(o) {
   if (!trk.RAUS.includes(o.sport) || (o.date && o.date != today())) return false;
@@ -860,9 +1251,24 @@ function trAus(w) {
          .join('')}</div></section>`
      : ''
  }
- <section class="card"><h2>Claude schaut drauf</h2><p class="mut">Einschätzung zu dieser Einheit und was als Nächstes sinnvoll ist. An Claude gehen nur Werte, nicht deine Strecke.</p><button data-act="trai" data-id="${esc(w.id)}">Auswerten lassen</button><div id="tr-ai" style="white-space:pre-line">${esc(t.ai || '')}</div></section><button data-act="trweg" data-id="${esc(w.id)}">Als Route auf die Karte</button>`;
+ <section class="card"><h2>Claude schaut drauf</h2><p class="mut">Einschätzung zu dieser Einheit und was als Nächstes sinnvoll ist. An Claude gehen nur Werte, nicht deine Strecke.</p><button data-act="trai" data-id="${esc(w.id)}">Auswerten lassen</button><div id="tr-ai" style="white-space:pre-line">${esc(t.ai || '')}</div></section><button data-act="trweg" data-id="${esc(w.id)}">Als Route auf die Karte</button>${dl ? `<button data-act="trgpx" data-id="${esc(w.id)}">Als GPX-Datei sichern</button>` : ''}`;
 }
 Object.assign(A, {
+  async trgpx(b) {
+    const w = W.find(x => x.id == b.dataset.id);
+    if (!w?.tr?.p?.length) return;
+    try {
+      const n = `${w.date}-${sportOf(w)
+        .toLowerCase()
+        .replace(/[^a-zäöüß]+/g, '-')}.gpx`;
+      await dl.save({
+        filename: n,
+        data: window.claude ? trk.gpxAus(w) : new Blob([trk.gpxAus(w)], { type: 'application/gpx+xml' }),
+      });
+    } catch (e) {
+      say('Die Datei ließ sich nicht sichern.');
+    }
+  },
   trrpe(b) {
     const w = W.find(x => x.id == b.dataset.id);
     if (!w) return;

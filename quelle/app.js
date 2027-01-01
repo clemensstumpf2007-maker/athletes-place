@@ -2573,7 +2573,7 @@ function boot(d) {
         S = { ...S0(), ...x.S };
         S.sp = { ...sp0(), ...S.sp };
         bump();
-        W = x.W || [];
+        W = (x.W || []).map(trk.pack);
         C = x.C || [];
         FD = x.FD || [];
         PP = x.PP || [];

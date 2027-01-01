@@ -159,9 +159,15 @@ function apply(id, o) {
   i < 0 ? f.push(o) : (f[i] = o);
   if (f == W) W.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0)));
 }
+let loc0 = 0;
 const loc = () => {
   if (mode == 'local') {
-    LS('ap-data', { S, W, C, FD, PP, FT });
+    if (LS('ap-data', { S, W, C, FD, PP, FT }) === null && !loc0) {
+      loc0 = 1;
+      say(
+        'Der Speicher auf diesem Gerät ist voll, Neues wird nicht gesichert. Speichere jetzt eine Sicherung unter „Daten und Uhr“.',
+      );
+    }
     KT?.bald();
   }
 };
@@ -2717,6 +2723,7 @@ function gpx(txt, type) {
         o: (+p.getAttribute('lon') * Math.PI) / 180,
         t: Date.parse(p.getElementsByTagNameNS('*', 'time')[0]?.textContent) / 1000,
         c: num(p.getElementsByTagNameNS('*', 'cad')[0]?.textContent),
+        h: parseFloat(p.getElementsByTagNameNS('*', 'ele')[0]?.textContent),
       }))
       .filter(p => isFinite(p.a + p.o));
   if (P.length < 10) throw Error('In der Datei stecken zu wenig GPS-Punkte.');
