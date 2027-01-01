@@ -130,7 +130,8 @@ const okPic = p => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p || ''),
     const n = i == me() ? S.nick || 'Du' : who(i),
       h = [...String(i)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
     const pc = i == me() ? S.pic : COM.people[i]?.pic;
-    return `<span class="av" style="${['background:#343a3a', 'background:#ecece6;color:#0a0b0b', 'background:var(--soft);color:var(--redt)', 'background:#8b9593;color:#0a0b0b', 'background:linear-gradient(#0a0b0ba6,#0a0b0ba6),var(--red)'][h % 5]};${s}">${esc(n.slice(0, 1).toUpperCase())}${okPic(pc) ? `<img src="${pc}" alt="">` : ''}</span>`;
+    if (i != me()) KT?.bild?.(i);
+    return `<span class="av" data-av="${esc(i)}" style="${['background:#343a3a', 'background:#ecece6;color:#0a0b0b', 'background:var(--soft);color:var(--redt)', 'background:#8b9593;color:#0a0b0b', 'background:linear-gradient(#0a0b0ba6,#0a0b0ba6),var(--red)'][h % 5]};${s}">${esc(n.slice(0, 1).toUpperCase())}${okPic(pc) ? `<img src="${pc}" alt="">` : ''}</span>`;
   };
 const ago = t => {
   const m = Math.round((Date.now() - t) / 6e4),
@@ -257,7 +258,7 @@ function post(p) {
     n = p.priv ? 0 : liked(p.id),
     c = p.priv ? 0 : comms(p.id).length,
     l = COM.react[me()]?.l?.[p.id];
-  return `<article class="card post ph"><div class="hd"><button class="txt" style="padding:0;gap:12px;color:var(--ink);text-align:left" data-sh="person" data-id="${esc(p.by)}">${av(p.by)}<span>${esc(p.by == me() ? S.nick || 'Du' : who(p.by))}<br><span class="mut" style="font-weight:500">${ago(p.at)}${p.priv ? ', nur für dich' : p.g ? ', ' + esc(COM.groups[p.g]?.name || 'Gruppe') : ''}</span></span></button>${p.by == me() ? `<button class="ico" data-sh="pmenu" data-id="${p.id}" aria-label="Marke verwalten">${ic('set')}</button>` : ''}</div>${p.k == 'pr' ? `<div class="prb"><b class="big">${p.by == me() ? 'Du hast' : esc(who(p.by)) + ' hat'} einen neuen PR</b><p>${esc(p.t)}</p></div>` : p.t ? `<p>${esc(p.t)}</p>` : ''}${p.b ? `<div><span class="chip sky">${ic('ok')}${esc(p.b)}</span></div>` : ''}${m ? `<div class="med">${m}</div>` : ''}${p.priv ? `<div class="act"><button data-act="publish" data-id="${p.id}">Für andere freigeben</button></div>` : `<div class="act"><button data-act="like" data-id="${p.id}" class="${l ? 'on' : ''}" aria-label="Respekt geben">${ic('heart')}${n || ''}</button><button data-sh="comments" data-id="${p.id}" aria-label="Kommentare">${ic('talk')}${c || ''}</button>${KT?.on ? `<button data-sh="teil" data-id="${p.id}" aria-label="Teilen">${ic('send')}</button>${p.by == me() ? '' : `<button data-sh="pmehr" data-id="${p.id}" aria-label="Mehr" style="margin-left:auto">${ic('dots')}</button>`}` : ''}</div>`}</article>`;
+  return `<article class="card post ph"><div class="hd"><button class="txt" style="padding:0;gap:12px;color:var(--ink);text-align:left" data-sh="person" data-id="${esc(p.by)}">${av(p.by)}<span>${esc(p.by == me() ? S.nick || 'Du' : who(p.by))}<br><span class="mut" style="font-weight:500">${ago(p.at)}${p.priv ? ', nur für dich' : p.g ? ', ' + esc(COM.groups[p.g]?.name || 'Gruppe') : ''}</span></span></button>${p.by == me() ? `<button class="ico" data-sh="pmenu" data-id="${p.id}" aria-label="Marke verwalten">${ic('set')}</button>` : ''}</div>${p.k == 'pr' ? `<div class="prb"><b class="big">${p.by == me() ? 'Du hast' : esc(who(p.by)) + ' hat'} einen neuen PR</b><p>${esc(p.t)}</p></div>` : p.t ? `<p>${esc(p.t)}</p>` : ''}${p.b ? `<div><span class="chip sky">${ic('ok')}${esc(p.b)}</span></div>` : ''}${m ? `<div class="med">${m}</div>` : ''}${p.priv ? `<div class="act"><button data-act="publish" data-id="${p.id}">Für andere freigeben</button></div>` : p.w ? `<p class="mut">${p.w == 2 ? 'Nicht gesendet: ' + esc(p.wf) : 'Wird gesendet, sobald der Server erreichbar ist.'}</p>${p.w == 2 ? `<div class="act"><button data-act="postneu" data-id="${p.id}">Noch einmal senden</button></div>` : ''}` : `<div class="act"><button data-act="like" data-id="${p.id}" class="${l ? 'on' : ''}" aria-label="Respekt geben">${ic('heart')}${n || ''}</button><button data-sh="comments" data-id="${p.id}" aria-label="Kommentare">${ic('talk')}${c || ''}</button>${KT?.on ? `<button data-sh="teil" data-id="${p.id}" aria-label="Teilen">${ic('send')}</button>${p.by == me() ? '' : `<button data-sh="pmehr" data-id="${p.id}" aria-label="Mehr" style="margin-left:auto">${ic('dots')}</button>`}` : ''}</div>`}</article>`;
 }
 // Werte für Ranglisten und Vergleich. Wird nur geteilt, wenn das Profil öffentlich ist.
 function myStats() {
@@ -423,16 +424,17 @@ const V = {
       ]);
     let h = `<div class="top"><h1>Community</h1><button class="ico" style="background:var(--card)" data-sh="people" aria-label="Freunde finden">${ic('com')}</button></div>${tabs}`;
     if (t == 'feed') {
-      const f = feedP();
+      const f = feedP().filter(p => !ext.fol || S.follow.includes(p.by));
       h +=
         `<div class="row"><button class="p" data-sh="compose">Marke setzen</button><button data-act="fol" aria-pressed="${!!ext.fol}">${ext.fol ? 'Alle zeigen' : 'Nur Freunde'}</button></div>` +
         (f
-          .filter(p => !ext.fol || S.follow.includes(p.by))
           .slice(0, ext.fn || 15)
           .map(post)
           .join('') ||
           '<section class="card"><p>Hier erscheinen Marken, Rekorde und Clips von allen, die mitmachen.</p></section>') +
-        (f.length > (ext.fn || 15) ? '<button data-act="moref">Mehr laden</button>' : '');
+        (f.length > (ext.fn || 15) || (KT?.on && f.length > 14 && !KT.leer[ext.fol ? 'folge' : ''])
+          ? '<button data-act="moref">Mehr laden</button>'
+          : '');
     }
     if (t == 'rang') h += rangV();
     if (t == 'gruppen') {
@@ -636,7 +638,7 @@ const SH = {
     const g = String(d.id || '').startsWith('g:') ? d.id.slice(2) : '',
       k = d.id == 'clip' || d.id == 'story' ? d.id : 'post',
       my = COM.people[me()]?.groups || [];
-    return `<h2>${k == 'clip' ? 'Neuer Clip' : k == 'story' ? 'Neue Zwischenzeit' : 'Neue Marke'}</h2>${k == 'story' ? '<p class="mut">Nur 24 Stunden zu sehen. In der Vitrine deines Profils kannst du sie behalten.</p>' : ''}<label for="c-t">Text<textarea id="c-t" maxlength="600">${esc(d.t || '')}</textarea></label>${d.b ? `<div><span class="chip sky">${ic('ok')}${esc(d.b)}</span></div>` : ''}${lastFile && d.b ? '<p class="mut">Das geprüfte Video wird angehängt.</p>' : fld('Aus der Galerie', 'c-f', `type="file" accept="${k == 'clip' ? 'video/*' : 'image/*,video/*'}"`)}${1 ? sel('Sportart', 'c-sp', [['', 'Keine Angabe'], ...SPORT.map(x => x[0])], S.sports[0] || '') : ''}${sel('Wer sieht das?', 'c-v', [...(k == 'story' ? [] : [['ich', 'Nur ich']]), ['alle', 'Alle in der App'], ...(KT?.on ? [['folger', 'Nur Follower']] : []), ...my.map(i => ['g:' + i, 'Nur Gruppe ' + (COM.groups[i]?.name || 'Gruppe')])], g ? 'g:' + g : 'alle')}<p class="mut">Bei „Nur ich“ bleiben Bilder und Videos auf diesem Gerät. Alles andere können alle mit Zugriff auf die App sehen.</p><button class="p" data-act="send" data-k="${k}" id="c-go">Veröffentlichen</button>`;
+    return `<h2>${k == 'clip' ? 'Neuer Clip' : k == 'story' ? 'Neue Zwischenzeit' : 'Neue Marke'}</h2>${k == 'story' ? '<p class="mut">Nur 24 Stunden zu sehen. In der Vitrine deines Profils kannst du sie behalten.</p>' : ''}<label for="c-t">Text<textarea id="c-t" maxlength="600">${esc(d.t || '')}</textarea></label>${d.b ? `<div><span class="chip sky">${ic('ok')}${esc(d.b)}</span></div>` : ''}${lastFile && d.b ? '<p class="mut">Das geprüfte Video wird angehängt.</p>' : fld('Aus der Galerie', 'c-f', `type="file" accept="${k == 'clip' ? 'video/*' : 'image/*,video/*'}"`)}${1 ? sel('Sportart', 'c-sp', [['', 'Keine Angabe'], ...SPORT.map(x => x[0])], S.sports[0] || '') : ''}${sel('Wer sieht das?', 'c-v', [...(k == 'story' ? [] : [['ich', 'Nur ich']]), ['alle', 'Alle in der App'], ...(KT?.on ? [['folger', 'Nur Follower']] : []), ...my.map(i => ['g:' + i, 'Nur Gruppe ' + (COM.groups[i]?.name || 'Gruppe')])], g ? 'g:' + g : 'alle')}<p class="mut">Bei „Nur ich“ bleiben Bilder und Videos auf diesem Gerät. Alles andere können alle mit Zugriff auf die App sehen.</p><button class="p" data-act="send" data-k="${k}" id="c-go">Posten</button>`;
   },
   comments(d) {
     const p = COM.posts[d.id];
@@ -1020,6 +1022,16 @@ const Weg = (() => {
     schreib(0, ist, l[Math.min(ist, l.length - 1)]);
   };
   addEventListener('pagehide', sich);
+  // Beim Neuladen nimmt der Browser im letzten Moment nichts mehr an, darum schon, wenn das Scrollen ruht
+  let sT;
+  addEventListener(
+    'scroll',
+    () => {
+      clearTimeout(sT);
+      sT = setTimeout(sich, 300);
+    },
+    { passive: true },
+  );
   document.addEventListener('visibilitychange', () => document.hidden && sich());
   return {
     // Vor einem Wechsel der Ansicht: Stelle merken und den Stapel umbauen
@@ -1840,7 +1852,7 @@ const A = {
   },
   moref() {
     ext.fn = (ext.fn || 15) + 15;
-    KT?.on && KT.mehr('');
+    KT?.on && KT.mehr(ext.fol ? 'folge' : '');
     same();
   },
   fol() {
@@ -2038,7 +2050,7 @@ const A = {
         ext.com = ty == 'video' && v != 'ich' ? 'fyp' : 'feed';
         go('community');
       }
-      say(v == 'ich' ? 'Nur für dich gespeichert.' : 'Veröffentlicht.');
+      if (!KT?.aus) say(v == 'ich' ? 'Nur für dich gespeichert.' : 'Dein Beitrag ist da.');
     });
   },
   publish(b) {

@@ -7096,3 +7096,78 @@ summary {
   overflow-wrap: anywhere;
   line-height: 1.25;
 }
+/* Fenster hängen am Bildschirm, nicht an der gescrollten Seite */
+dialog:modal {
+  position: fixed;
+}
+/* Community ohne Konto */
+.gast {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  margin-inline: calc(50% - 50vw);
+  padding: 210px 18px 24px;
+  overflow: hidden;
+}
+.gast > div {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 340px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 3px;
+}
+.gast > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0000 25%, var(--bg));
+}
+.gast img {
+  width: 100%;
+  height: 340px;
+  object-fit: cover;
+}
+.gast > :not(div) {
+  position: relative;
+}
+.gast h2 {
+  font-size: clamp(38px, 12vw, 56px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.gast small {
+  color: var(--mut);
+  font-size: 14px;
+  text-align: center;
+}
+.gk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 10px;
+}
+.gk > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.gk img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 4px;
+}
+.gk span {
+  color: var(--mut);
+  font-size: 15px;
+}
+.it.mneu {
+  box-shadow: inset 3px 0 var(--red);
+  padding-left: 12px;
+}
+@media (max-width: 350px) {
+  .top h1 {
+    font-size: 34px;
+  }
+}

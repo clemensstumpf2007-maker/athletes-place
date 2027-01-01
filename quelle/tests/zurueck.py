@@ -41,7 +41,7 @@ with sync_playwright() as p:
     # Studio mit Änderungen
     ev("(()=>{const c=mkC(300,300);c.getContext('2d').fillRect(0,0,300,300);Studio.open(c)})()");w(600);g.mouse.click(195,300);w();soll('Studio',[ev("$('studio').open"),st()[2]],[True,2]);ev("Studio.F.rot()");zur();soll('Studio fragt',ev("$('studio').open"),True);zur();soll('Studio zu',[ev("$('studio').open"),ev('Studio.D'),st()[2]],[False,None,0])
     # Neuladen mit offenem Fenster
-    tipp('#nav [data-go=plan]');ev("go('statistik')");w();ev("scrollTo(0,500)");tipp('#cap') if ev("!$('cap').classList.contains('off')") else ev("openS('goal')");w();y=ev('scrollY');g.reload();w(1500);soll('nach Neuladen',st()[:4],['statistik',None,2,2]);soll('Stelle nach Neuladen',ev('scrollY'),y);g.evaluate("window.LEBT=1");zur();soll('danach zurück',st()[:2],['plan',None]);g.go_forward();w(400);soll('vorwärts',st()[:2],['statistik',None]);zur();zur();soll('Home',st(),['home',None,0,0,0])
+    tipp('#nav [data-go=plan]');ev("go('statistik')");w();ev("scrollTo(0,500)");w(500);tipp('#cap') if ev("!$('cap').classList.contains('off')") else ev("openS('goal')");w();y=ev('scrollY');g.reload();w(1500);soll('nach Neuladen',st()[:4],['statistik',None,2,2]);soll('Stelle nach Neuladen',ev('scrollY'),y);g.evaluate("window.LEBT=1");zur();soll('danach zurück',st()[:2],['plan',None]);g.go_forward();w(400);soll('vorwärts',st()[:2],['statistik',None]);zur();zur();soll('Home',st(),['home',None,0,0,0])
     # Ganz zurück verlässt erst von Home aus
     soll('noch da',ev('window.LEBT'),1);zur(600);soll('verlassen',ev("typeof view"),'undefined');print(er);soll('Seitenfehler',er,[])
     # Links

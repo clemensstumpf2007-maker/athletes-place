@@ -208,3 +208,6 @@ Athletes Place: eigenständige App aus dem Browser. Startbildschirm, Vollbild, o
 ## start.js (7 Zeilen)
 athletesplace Pro: Start, wenn alle Teile geladen sind. Eigene Aufgabe, damit der Browser nach dem Lesen des Programms kurz Luft holt
 - global: 
+
+## tests/soz_fehler.py, tests/sozf.py
+Konten und Community bei Störungen: Mail-Link, offline, langsam, 401/429/500, zwei Fenster, feindliche Daten, zweites Gerät, viel Inhalt. Ungesendetes liegt in `ap-aus`, Entwürfe in `ap-entw`, letzter Stand in `ap-st`, offene Sicherung in `ap-wd`
